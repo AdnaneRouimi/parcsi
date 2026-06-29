@@ -1,0 +1,492 @@
+// src/app/admin/components/stats/stats.component.scss
+
+// ── Variables locales ─────────────────────────────────────────
+$purple:      #7c3aed;
+$purple-soft: #ede9fe;
+$gold:        #C9952A;
+$green:       #22c55e;
+$amber:       #f59e0b;
+$red:         #ef4444;
+$blue:        #2563eb;
+$slate:       #94a3b8;
+
+// ══ STAT TABS (navigation titre) ═════════════════════════════
+
+.stat-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid #e5e7eb;
+  margin-bottom: 2rem;
+}
+
+.stat-tab {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  padding: 10px 24px 12px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+
+  .stat-tab-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #9ca3af;
+    transition: color .15s;
+  }
+
+  &:hover .stat-tab-title { color: #6b7280; }
+
+  &.active {
+    border-bottom-color: $purple;
+
+    .stat-tab-title { color: $purple; }
+  }
+}
+
+
+// ══ TITRE DU PANEL ═══════════════════════════════════════════
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+// Titre en texte purple — sans carré ni badge
+.panel-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: $purple;
+  letter-spacing: -.01em;
+  position: relative;
+  padding-left: 14px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 20px;
+    background: $purple;
+    border-radius: 2px;
+  }
+}
+
+.panel-link {
+  font-size: 13px;
+  color: $purple;
+  text-decoration: none;
+  font-weight: 500;
+  opacity: .8;
+  transition: opacity .15s;
+  &:hover { opacity: 1; }
+}
+
+// ══ SKELETON ═════════════════════════════════════════════════
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+.skeleton-card {
+  height: 80px;
+  background: #f3f4f6;
+  border-radius: 12px;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .5; }
+}
+
+// ══ KPI GRID ═════════════════════════════════════════════════
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 1.5rem;
+
+  // Variante 2 colonnes pour stocks
+  &.kpi-grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 520px;
+  }
+}
+
+.kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #f0f0f5;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+}
+
+.kpi-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+
+  svg { width: 20px; height: 20px; stroke-width: 1.8; }
+}
+
+.kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kpi-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: .04em; }
+.kpi-value { font-size: 24px; font-weight: 700; color: #1e1b4b; line-height: 1; }
+
+// Couleurs KPI
+.kpi-gold   .kpi-icon { background: #fef3c7; svg { stroke: $gold; } }
+.kpi-green  .kpi-icon { background: #dcfce7; svg { stroke: $green; } }
+.kpi-amber  .kpi-icon { background: #fef9c3; svg { stroke: $amber; } }
+.kpi-red    .kpi-icon { background: #fee2e2; svg { stroke: $red; } }
+.kpi-purple .kpi-icon { background: #ede9fe; svg { stroke: $purple; } }
+.kpi-blue   .kpi-icon { background: #dbeafe; svg { stroke: $blue; } }
+.kpi-slate  .kpi-icon { background: #f1f5f9; svg { stroke: $slate; } }
+
+// ══ DASH CARDS ═══════════════════════════════════════════════
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 1.5rem;
+}
+.charts-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.dash-card {
+  background: #fff;
+  border: 1px solid #f0f0f5;
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 6px rgba(0,0,0,.04);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+  }
+}
+
+.card-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: #f3f4f6;
+  color: #6b7280;
+
+  &.card-badge-red { background: #fee2e2; color: #dc2626; }
+}
+
+// ══ TOP MODÈLES BAR CHART ════════════════════════════════════
+
+.top-modeles-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.top-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-bar-rank {
+  font-size: 11px;
+  font-weight: 700;
+  color: #d1d5db;
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.top-bar-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.top-bar-label {
+  font-size: 12px;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-bar-track {
+  width: 100%;
+  height: 8px;
+  background: #f3f4f6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.top-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width .5s cubic-bezier(.4,0,.2,1);
+
+  &--1    { background: $purple; }
+  &--2    { background: #9f67fa; }
+  &--3    { background: #b794f6; }
+  &--rest { background: #d1befa; }
+}
+
+.top-bar-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  min-width: 30px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+// ══ SPLIT BAR ════════════════════════════════════════════════
+
+.split-bar-wrapper { }
+
+.split-bar {
+  display: flex;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  background: #f3f4f6;
+}
+
+.split-fill {
+  height: 100%;
+  transition: width .4s ease;
+
+  &.split-sites  { background: $purple; }
+  &.split-fourns { background: $blue; }
+}
+
+.split-legend {
+  display: flex;
+  gap: 20px;
+}
+
+.split-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.split-dot {
+  width: 10px; height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.dot-purple { background: $purple; }
+.dot-blue   { background: $blue; }
+.dot-green  { background: $green; }
+.dot-amber  { background: $amber; }
+.dot-red    { background: $red; }
+.dot-slate  { background: $slate; }
+.dot-purple-soft { background: #a78bfa; }
+
+// ══ STATUT LIST ══════════════════════════════════════════════
+
+.statut-list { display: flex; flex-direction: column; gap: 10px; }
+
+.statut-item { display: flex; flex-direction: column; gap: 4px; }
+
+.statut-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.statut-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-green { background: $green; }
+.dot-amber { background: $amber; }
+.dot-red   { background: $red; }
+.dot-slate { background: $slate; }
+
+.statut-label { font-size: 13px; color: #374151; flex: 1; }
+.statut-count { font-size: 13px; font-weight: 600; color: #1e1b4b; }
+
+.statut-bar-track {
+  height: 5px;
+  background: #f3f4f6;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.statut-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width .4s ease;
+
+  &.bar-green  { background: $green; }
+  &.bar-amber  { background: $amber; }
+  &.bar-red    { background: $red; }
+  &.bar-slate  { background: $slate; }
+  &.bar-purple { background: #a78bfa; }
+}
+
+// ══ DONUT ════════════════════════════════════════════════════
+
+.donut-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.donut-svg { width: 120px; height: 120px; }
+
+// ══ ROLE BARS ════════════════════════════════════════════════
+
+.role-bars { display: flex; flex-direction: column; gap: 12px; }
+
+.role-bar-item { display: flex; flex-direction: column; gap: 5px; }
+
+.role-bar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.role-name  { font-size: 12px; color: #374151; }
+.role-count { font-size: 12px; font-weight: 600; color: #1e1b4b; }
+
+.role-bar-track {
+  height: 8px;
+  background: #f3f4f6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.role-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width .4s ease;
+}
+
+// ══ RECENT TABLE ═════════════════════════════════════════════
+
+.recent-card { grid-column: 1 / -1; }
+
+.recent-table { display: flex; flex-direction: column; }
+
+.rt-header {
+  display: grid;
+  grid-template-columns: 1fr 160px 100px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 11px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.rt-row {
+  display: grid;
+  grid-template-columns: 1fr 160px 100px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f9fafb;
+  &:last-child { border-bottom: none; }
+}
+
+.rt-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rt-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: $purple-soft;
+  color: $purple;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.rt-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  strong { font-size: 13px; color: #111827; font-weight: 600; }
+  span   { font-size: 11px; color: #9ca3af; }
+}
+.rt-role { font-size: 12px; color: #6b7280; }
+.rt-statut {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 20px;
+  display: inline-block;
+  width: fit-content;
+
+  &.statut-actif    { background: #dcfce7; color: #15803d; }
+  &.statut-inactif  { background: #fef9c3; color: #a16207; }
+  &.statut-bloque   { background: #fee2e2; color: #dc2626; }
+}
+
+// ══ RATE DISPLAY ═════════════════════════════════════════════
+
+.rate-display {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.rate-circle { width: 110px; height: 110px; flex-shrink: 0; }
+.rate-detail { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.rate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+
+  strong { margin-left: auto; font-weight: 700; color: #111827; }
+}
+.rate-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+// ══ EMPTY STATE ══════════════════════════════════════════════
+
+.empty-state {
+  text-align: center;
+  padding: 20px 0;
+  font-size: 13px;
+  color: #d1d5db;
+}

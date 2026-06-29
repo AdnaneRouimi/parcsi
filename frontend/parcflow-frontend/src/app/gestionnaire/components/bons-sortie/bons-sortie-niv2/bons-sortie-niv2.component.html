@@ -1,0 +1,413 @@
+<!-- src/app/bons-sortie/bons-sortie-niv2/bons-sortie-niv2.component.html -->
+
+<div class="page-bons">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <div class="page-title-row">
+        <div class="niv-badge">NIV. 2</div>
+        <h1 class="page-title">Bons de Sortie</h1>
+      </div>
+      <p class="page-subtitle">
+        Validez les bons approuvés par le département — approbation direction.
+      </p>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-chip">
+        <span class="stat-num">{{ bonsEnAttente.length }}</span>
+        <span class="stat-label">À valider</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-num stat-num--done">{{ bonsDejaValides.length }}</span>
+        <span class="stat-label">Validés</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TOOLBAR ═════════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input
+          type="text"
+          placeholder="Rechercher par N° bon, commande, site..."
+          [value]="searchQuery"
+          (input)="onSearch($event)" />
+        <button class="search-clear" *ngIf="searchQuery" (click)="clearSearch()" title="Effacer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filtres rapides par statut -->
+    <div class="filter-pills">
+      <button
+        class="filter-pill"
+        [class.active-niv1]="filterStatut === 'Valide_niv1'"
+        (click)="onFilterStatut('Valide_niv1')">
+        <span class="pill-dot"></span>
+        Validé Niv.1
+      </button>
+      <button
+        class="filter-pill"
+        [class.active-niv2]="filterStatut === 'Valide_niv2'"
+        (click)="onFilterStatut('Valide_niv2')">
+        <span class="pill-dot"></span>
+        Validé Niv.2
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ TABLE CARD ═══════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <!-- Skeleton -->
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>N° Bon</th>
+          <th>N° Commande</th>
+          <th>Site destination</th>
+          <th>Statut</th>
+          <th>Validé Niv.1 le</th>
+          <th>Approbateurs Niv.1</th>
+          <th>Approbateurs Niv.2</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let b of bonsFiltered; trackBy: trackById"
+          class="data-row"
+          [class.row-niv1]="b.statut === 'Valide_niv1'"
+          [class.row-niv2]="b.statut === 'Valide_niv2'"
+        >
+          <!-- N° Bon -->
+          <td class="td-num-bon">
+            <span class="bon-num-badge">{{ b.numeroBon }}</span>
+            <span class="type-badge type-recup" *ngIf="b.type === 'RECUPERATION'">RÉCUP.</span>
+            <span class="type-badge type-cmd"   *ngIf="b.type !== 'RECUPERATION'">CMD</span>
+          </td>
+
+          <!-- N° Commande -->
+          <td class="td-commande">
+            <!-- Cas COMMANDE -->
+            <ng-container *ngIf="b.type !== 'RECUPERATION'">
+              <span class="commande-ref" *ngIf="b.numeroCommande">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                  <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                </svg>
+                {{ b.numeroCommande }}
+              </span>
+              <span class="text-muted-cell" *ngIf="!b.numeroCommande">—</span>
+            </ng-container>
+
+            <!-- Cas RECUPERATION -->
+            <ng-container *ngIf="b.type === 'RECUPERATION'">
+              <span class="commande-ref recup-ref" *ngIf="b.numeroRecuperation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                  <polyline points="1 4 1 10 7 10"/>
+                  <path d="M3.51 15a9 9 0 1 0 .49-3.43"/>
+                </svg>
+                {{ b.numeroRecuperation }}
+              </span>
+              <span class="text-muted-cell" *ngIf="!b.numeroRecuperation">—</span>
+            </ng-container>
+          </td>
+
+          <!-- Site destination -->
+          <td class="td-site">
+            <span class="site-dest-badge" *ngIf="b.siteDestinationNom">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {{ b.siteDestinationNom }}
+            </span>
+            <span class="text-muted-cell" *ngIf="!b.siteDestinationNom">—</span>
+          </td>
+
+          <!-- Statut -->
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[b.statut ?? 'Valide_niv1']">
+              <span class="statut-dot"></span>
+              {{ statutLabels[b.statut ?? 'Valide_niv1'] }}
+            </span>
+          </td>
+
+          <!-- Date validation niv1 -->
+          <td class="td-date">
+            {{ b.dateValidationNiv1 ? (b.dateValidationNiv1 | date:'dd/MM/yyyy HH:mm') : '—' }}
+          </td>
+
+          <!-- Approbateurs Niv1 -->
+          <td class="td-appros">
+            <ng-container *ngIf="(b.approbateursNiv1Noms ?? []).length > 0; else noApproNiv1">
+              <div class="appro-list">
+                <span class="appro-chip chip-niv1" *ngFor="let nom of b.approbateursNiv1Noms">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                  {{ nom }}
+                </span>
+              </div>
+            </ng-container>
+            <ng-template #noApproNiv1>
+              <span class="text-muted-cell">—</span>
+            </ng-template>
+          </td>
+
+          <!-- Approbateurs Niv2 -->
+          <td class="td-appros">
+            <ng-container *ngIf="(b.approbateursNiv2Noms ?? []).length > 0; else noApproNiv2">
+              <div class="appro-list">
+                <span class="appro-chip chip-niv2" *ngFor="let nom of b.approbateursNiv2Noms">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                  {{ nom }}
+                </span>
+              </div>
+            </ng-container>
+            <ng-template #noApproNiv2>
+              <span class="text-muted-cell">Aucun</span>
+            </ng-template>
+          </td>
+
+          <!-- ══ Actions ══════════════════════════════════════════ -->
+          <td class="td-actions">
+            <div class="actions-group">
+
+              <!--  Visualiser le PDF (identique à NIV.1) -->
+              <button
+                class="action-btn view-btn"
+                title="Visualiser le bon de sortie (PDF)"
+                (click)="openPdf(b)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+              </button>
+
+              <!-- Télécharger le PDF directement (identique à NIV.1) -->
+              <button
+                class="action-btn download-btn"
+                title="Télécharger le PDF"
+                (click)="downloadPdf(b, $event)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+
+              <!-- Valider Niv2 -->
+              <button
+                class="action-btn validate-btn"
+                title="Valider au niveau 2"
+                *ngIf="canValider(b)"
+                [disabled]="dejaValideParMoi(b)"
+                [class.already-done]="dejaValideParMoi(b)"
+                (click)="openConfirm(b)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </button>
+
+            </div>
+          </td>
+        </tr>
+
+        <!-- Empty state -->
+        <tr *ngIf="!bonsFiltered.length && !tableLoading">
+          <td colspan="8" class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+            </div>
+            <span>Aucun bon disponible</span>
+            <p class="empty-sub">Les bons validés au niveau 1 apparaîtront ici pour approbation direction.</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Viewer PDF (identique à NIV.1) -->
+<app-pdf-viewer-modal
+  *ngIf="pdfBon?.id"
+  [bonId]="pdfBon!.id!"
+  [numeroBon]="pdfBon!.numeroBon ?? ''"
+  (closed)="closePdf()">
+</app-pdf-viewer-modal>
+
+<!-- ══ MODAL DE CONFIRMATION VALIDATION NIV2 ═══════════════════ -->
+<div class="modal-backdrop" *ngIf="confirmBon" (click)="closeConfirm()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <!-- Succès -->
+    <div class="success-state" *ngIf="confirmSuccess">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <h3>Bon validé au niveau 2 !</h3>
+      <p>
+        Le bon <strong>{{ confirmBon.numeroBon }}</strong> a été approuvé par la direction.
+        Les agents sécurité des sites concernés ont été notifiés par e-mail.
+      </p>
+    </div>
+
+    <ng-container *ngIf="!confirmSuccess">
+      <div class="modal-header">
+        <div class="modal-title-area">
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Confirmer la validation</h2>
+            <p>Approbation direction — Niveau 2</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeConfirm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Récapitulatif -->
+        <div class="recap-card">
+          <div class="recap-row">
+            <span class="recap-label">N° Bon</span>
+            <span class="recap-val bon-badge-sm">{{ confirmBon.numeroBon }}</span>
+          </div>
+          <div class="recap-row">
+            <span class="recap-label">
+              {{ confirmBon.type === 'RECUPERATION' ? 'Récupération' : 'Commande' }}
+            </span>
+            <span class="recap-val">
+              <ng-container *ngIf="confirmBon.type === 'RECUPERATION'">
+                {{ confirmBon.numeroRecuperation ?? '—' }}
+              </ng-container>
+              <ng-container *ngIf="confirmBon.type !== 'RECUPERATION'">
+                {{ confirmBon.numeroCommande ?? '—' }}
+              </ng-container>
+            </span>
+          </div>
+
+          <!-- Site source (récup uniquement) -->
+          <div class="recap-row" *ngIf="confirmBon.type === 'RECUPERATION'">
+            <span class="recap-label">Site source</span>
+            <span class="recap-val">{{ confirmBon.siteSourceNom ?? '—' }}</span>
+          </div>
+
+          <!-- Site destination -->
+          <div class="recap-row">
+            <span class="recap-label">Site destination</span>
+            <span class="recap-val">{{ confirmBon.siteDestinationNom ?? '—' }}</span>
+          </div>
+          <div class="recap-row">
+            <span class="recap-label">Statut actuel</span>
+            <span class="statut-badge recap-statut" [ngClass]="statutColors[confirmBon.statut ?? 'Valide_niv1']">
+              <span class="statut-dot"></span>
+              {{ statutLabels[confirmBon.statut ?? 'Valide_niv1'] }}
+            </span>
+          </div>
+          <div class="recap-row">
+            <span class="recap-label">Validé Niv.1 le</span>
+            <span class="recap-val">
+              {{ confirmBon.dateValidationNiv1 ? (confirmBon.dateValidationNiv1 | date:'dd/MM/yyyy HH:mm') : '—' }}
+            </span>
+          </div>
+          <div class="recap-row" *ngIf="(confirmBon.approbateursNiv1Noms ?? []).length > 0">
+            <span class="recap-label">Approbateurs Niv.1</span>
+            <div class="appro-list">
+              <span class="appro-chip chip-niv1" *ngFor="let nom of confirmBon.approbateursNiv1Noms">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                {{ nom }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message d'information -->
+        <div class="info-banner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span>
+            En validant ce bon, vous donnez l'accord final de la direction.
+            Un e-mail sera automatiquement envoyé aux agents sécurité des sites sources
+            et de destination pour déclencher la sortie physique du matériel.
+          </span>
+        </div>
+
+        <!-- Erreur -->
+        <div class="submit-error" *ngIf="confirmError">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {{ confirmError }}
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeConfirm()">Annuler</button>
+        <button class="btn-validate" [disabled]="confirmLoading" (click)="executeValiderNiv2()">
+          <ng-container *ngIf="!confirmLoading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="15" height="15">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            Valider au niveau 2
+          </ng-container>
+          <span class="spinner" *ngIf="confirmLoading"></span>
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</div>

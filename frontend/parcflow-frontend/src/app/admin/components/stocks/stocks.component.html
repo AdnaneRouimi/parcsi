@@ -1,0 +1,637 @@
+<!-- src/app/admin/components/stocks/stocks.component.html -->
+<div class="page-stocks">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1 class="page-title">Gestion Stocks</h1>
+      <p class="page-subtitle">Gérez les quantités disponibles par site et par fournisseur.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-create" (click)="openCreate()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        {{ createBtnLabel }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Tabs ────────────────────────────────────────────────── -->
+  <div class="tabs-bar">
+    <button class="tab-btn" [class.active]="activeTab === 'sites'" (click)="switchTab('sites')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      Stocks Sites
+      <span class="tab-count">{{ sTotalElements }}</span>
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'fournisseurs'" (click)="switchTab('fournisseurs')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="7" width="20" height="14" rx="2"/>
+        <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+      </svg>
+      Stocks Fournisseurs
+      <span class="tab-count">{{ fTotalElements }}</span>
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       ONGLET SITES
+  ══════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" *ngIf="activeTab === 'sites'">
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" placeholder="Rechercher un modèle ou site…" class="search-input" (input)="onSSearch($event)"/>
+      </div>
+      <div class="filter-select-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        <select class="filter-select" (change)="onSFilterSite($event)">
+          <option value="">Tous les sites</option>
+          <option *ngFor="let s of allSites" [value]="s.id">{{ s.nom }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="skeleton-rows" *ngIf="sTableLoading">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+          <div class="sk sk-icon"></div><div class="sk sk-text long"></div><div class="sk sk-badge"></div>
+          <div class="sk sk-text medium"></div><div class="sk sk-badge"></div><div class="sk sk-badge"></div>
+          <div class="sk sk-badge"></div><div class="sk sk-text medium"></div><div class="sk sk-actions"></div>
+        </div>
+      </div>
+
+      <table class="data-table" *ngIf="!sTableLoading">
+        <thead>
+          <tr>
+            <th class="th-icon"></th>
+            <th class="sortable" (click)="sortS('modele.nom')">Modèle <span class="sort-icon" *ngIf="sSortBy === 'modele.nom'">{{ sSortDir === 'asc' ? '↑' : '↓' }}</span></th>
+            <th>Type</th>
+            <th>Site source</th>
+            <th class="sortable th-num" (click)="sortS('qte')">En stock <span class="sort-icon" *ngIf="sSortBy === 'qte'">{{ sSortDir === 'asc' ? '↑' : '↓' }}</span></th>
+            <th class="th-num">Réservé</th>
+            <th class="th-num">Disponible</th>
+            <th class="sortable" (click)="sortS('dateModification')">Mis à jour <span class="sort-icon" *ngIf="sSortBy === 'dateModification'">{{ sSortDir === 'asc' ? '↑' : '↓' }}</span></th>
+            <th class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of siteStocks; trackBy: trackById" class="data-row">
+            <td class="td-icon"><div class="entity-icon site-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div></td>
+            <td class="td-nom"><strong>{{ s.modeleNom ?? '—' }}</strong></td>
+            <td class="td-type"><span class="type-badge" *ngIf="s.typeNom">{{ s.typeNom }}</span><span *ngIf="!s.typeNom" class="text-muted-cell">—</span></td>
+            <td class="td-source"><span class="source-tag source-site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{ s.sourceNom ?? '—' }}</span></td>
+            <td class="td-qte"><span class="qte-badge qte-total">{{ s.qte }}</span></td>
+            <td class="td-qte"><span class="qte-badge qte-reserved-cell" *ngIf="s.qteReservee && s.qteReservee > 0">{{ s.qteReservee }}</span><span class="text-muted-cell" *ngIf="!s.qteReservee || s.qteReservee === 0">—</span></td>
+            <td class="td-qte"><span class="qte-badge" [ngClass]="getQteClass(s)">{{ s.qteDisponible ?? s.qte }}</span></td>
+            <td class="td-date">{{ s.dateModification | date:'dd/MM/yyyy' }}</td>
+            <td class="td-actions">
+              <div class="actions-group">
+                <button class="action-btn view-btn" title="Voir matériels" (click)="openDrawer(s)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                <button class="action-btn add-btn" title="Ajouter" (click)="openAdjust(s, 'ajouter')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+                <button class="action-btn remove-btn" title="Retirer" (click)="openAdjust(s, 'retirer')" [disabled]="s.qte === 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+                <button class="action-btn edit-btn" title="Modifier" (click)="openEdit(s)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="action-btn delete-btn" title="Supprimer" (click)="confirmDelete(s)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="!siteStocks.length && !sTableLoading"><td colspan="9" class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Aucun stock site trouvé</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="pagination" *ngIf="sTotalPages > 1">
+        <button class="pg-btn" [disabled]="sCurrentPage === 0" (click)="goToSPage(sCurrentPage - 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button class="pg-num" *ngFor="let p of sPages" [class.active]="p === sCurrentPage" (click)="goToSPage(p)">{{ p + 1 }}</button>
+        <button class="pg-btn" [disabled]="sCurrentPage >= sTotalPages - 1" (click)="goToSPage(sCurrentPage + 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
+        <span class="pg-info">{{ sCurrentPage * sPageSize + 1 }}–{{ sPageEnd }} / {{ sTotalElements }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       ONGLET FOURNISSEURS
+  ══════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" *ngIf="activeTab === 'fournisseurs'">
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" placeholder="Rechercher un modèle ou fournisseur…" class="search-input" (input)="onFSearch($event)"/>
+      </div>
+      <div class="filter-select-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        <select class="filter-select" (change)="onFFilterFournisseur($event)">
+          <option value="">Tous les fournisseurs</option>
+          <option *ngFor="let f of allFournisseurs" [value]="f.id">{{ f.nom }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="skeleton-rows" *ngIf="fTableLoading">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+          <div class="sk sk-icon"></div><div class="sk sk-text long"></div><div class="sk sk-badge"></div>
+          <div class="sk sk-text medium"></div><div class="sk sk-badge"></div><div class="sk sk-badge"></div>
+          <div class="sk sk-badge"></div><div class="sk sk-text medium"></div><div class="sk sk-actions"></div>
+        </div>
+      </div>
+
+      <table class="data-table" *ngIf="!fTableLoading">
+        <thead>
+          <tr>
+            <th class="th-icon"></th>
+            <th class="sortable" (click)="sortF('modele.nom')">Modèle <span class="sort-icon" *ngIf="fSortBy === 'modele.nom'">{{ fSortDir === 'asc' ? '↑' : '↓' }}</span></th>
+            <th>Type</th>
+            <th>Fournisseur</th>
+            <th class="sortable th-num" (click)="sortF('qte')">En stock <span class="sort-icon" *ngIf="fSortBy === 'qte'">{{ fSortDir === 'asc' ? '↑' : '↓' }}</span></th>
+            <th class="th-num">Réservé</th>
+            <th class="th-num">Disponible</th>
+            <th class="sortable" (click)="sortF('dateModification')">Mis à jour <span class="sort-icon" *ngIf="fSortBy === 'dateModification'">{{ fSortDir === 'asc' ? '↑' : '↓' }}</span></th>
+            <th class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of fournisseurStocks; trackBy: trackById" class="data-row">
+            <td class="td-icon"><div class="entity-icon fourn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></div></td>
+            <td class="td-nom"><strong>{{ s.modeleNom ?? '—' }}</strong></td>
+            <td class="td-type"><span class="type-badge" *ngIf="s.typeNom">{{ s.typeNom }}</span><span *ngIf="!s.typeNom" class="text-muted-cell">—</span></td>
+            <td class="td-source"><span class="source-tag source-fourn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>{{ s.fournisseurNom ?? '—' }}</span></td>
+            <td class="td-qte"><span class="qte-badge qte-total">{{ s.qte }}</span></td>
+            <td class="td-qte"><span class="qte-badge qte-reserved-cell" *ngIf="s.qteReservee && s.qteReservee > 0">{{ s.qteReservee }}</span><span class="text-muted-cell" *ngIf="!s.qteReservee || s.qteReservee === 0">—</span></td>
+            <td class="td-qte"><span class="qte-badge" [ngClass]="getQteClass(s)">{{ s.qteDisponible ?? s.qte }}</span></td>
+            <td class="td-date">{{ s.dateModification | date:'dd/MM/yyyy' }}</td>
+            <td class="td-actions">
+              <div class="actions-group">
+                <button class="action-btn view-btn" title="Voir matériels" (click)="openDrawer(s)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                <button class="action-btn add-btn" title="Ajouter" (click)="openAdjust(s, 'ajouter')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+                <button class="action-btn remove-btn" title="Retirer" (click)="openAdjust(s, 'retirer')" [disabled]="s.qte === 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+                <button class="action-btn edit-btn" title="Modifier" (click)="openEdit(s)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="action-btn delete-btn" title="Supprimer" (click)="confirmDelete(s)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="!fournisseurStocks.length && !fTableLoading"><td colspan="9" class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg><span>Aucun stock fournisseur trouvé</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="pagination" *ngIf="fTotalPages > 1">
+        <button class="pg-btn" [disabled]="fCurrentPage === 0" (click)="goToFPage(fCurrentPage - 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button class="pg-num" *ngFor="let p of fPages" [class.active]="p === fCurrentPage" (click)="goToFPage(p)">{{ p + 1 }}</button>
+        <button class="pg-btn" [disabled]="fCurrentPage >= fTotalPages - 1" (click)="goToFPage(fCurrentPage + 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
+        <span class="pg-info">{{ fCurrentPage * fPageSize + 1 }}–{{ fPageEnd }} / {{ fTotalElements }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CRÉER / MODIFIER ══ -->
+<div class="modal-backdrop" *ngIf="modalMode" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-area">
+        <div class="modal-icon" [class.edit-icon]="modalMode === 'edit'" [class.fourn-icon-modal]="!isSiteModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" *ngIf="isSiteModal">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" *ngIf="!isSiteModal">
+            <rect x="2" y="7" width="20" height="14" rx="2"/>
+            <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+          </svg>
+        </div>
+        <div>
+          <h2>{{ modalMode === 'create' ? (isSiteModal ? 'Nouveau stock site' : 'Nouveau stock fournisseur') : 'Modifier le stock' }}</h2>
+          <p *ngIf="modalMode === 'edit' && selectedStock">{{ selectedStock.modeleNom }}</p>
+        </div>
+      </div>
+      <button class="modal-close" (click)="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <form class="modal-body" [formGroup]="stockForm" (ngSubmit)="submitForm()">
+      <div class="form-field">
+        <label>Modèle <span class="req">*</span></label>
+        <select formControlName="modeleId" [class.error]="fieldError('modeleId')">
+          <option [ngValue]="null">— Choisir un modèle —</option>
+          <option *ngFor="let m of allModeles" [value]="m.id">{{ m.nom }}</option>
+        </select>
+        <span class="field-error" *ngIf="fieldError('modeleId')">{{ fieldError('modeleId') }}</span>
+      </div>
+
+      <div class="form-field">
+        <label>Quantité <span class="req">*</span></label>
+        <input type="number" formControlName="qte" placeholder="0" min="0" (input)="onQteChange($event)"/>
+        <span class="field-error" *ngIf="fieldError('qte')">{{ fieldError('qte') }}</span>
+      </div>
+
+      <!-- ── Numéros de série — OBLIGATOIRES en création si qte > 0 ──
+           Utilise formArrayName + [formControlName] pour que chaque input
+           soit lié à son propre FormControl : le re-render ne se produit
+           PAS à chaque frappe → plus de saut de focus ni de copie de valeur. -->
+      <div class="seriel-section"
+           *ngIf="modalMode === 'create' && serielIdsControls.length > 0"
+           formArrayName="serielIds">
+        <div class="seriel-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2"/>
+            <path d="M4 9h16M9 4v16"/>
+          </svg>
+          <span>Numéros de série <span class="req">*</span></span>
+        </div>
+        <div class="seriel-list">
+          <div class="seriel-item"
+               *ngFor="let ctrl of serielIdsControls; let i = index">
+            <span class="seriel-index">#{{ i + 1 }}</span>
+            <input
+              type="text"
+              class="seriel-input"
+              [class.seriel-input-error]="isSerielIdEmpty(ctrl)"
+              [formControlName]="i"
+              placeholder="N° de série obligatoire"
+            />
+            <span class="seriel-required-dot"
+                  *ngIf="isSerielIdEmpty(ctrl)"
+                  title="Obligatoire">!</span>
+          </div>
+        </div>
+        <p class="seriel-error" *ngIf="serielSubmitAttempted && hasEmptySerielIds()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               style="width:14px;height:14px;flex-shrink:0">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <circle cx="12" cy="16" r="1" fill="currentColor"/>
+          </svg>
+          Tous les numéros de série sont obligatoires.
+        </p>
+      </div>
+
+      <div class="form-field" *ngIf="isSiteModal">
+        <label>Site source <span class="req">*</span></label>
+        <select formControlName="sourceId" [class.error]="fieldError('sourceId')">
+          <option [ngValue]="null">— Choisir un site —</option>
+          <option *ngFor="let s of allSites" [value]="s.id">{{ s.nom }}</option>
+        </select>
+      </div>
+
+      <div class="form-field" *ngIf="!isSiteModal">
+        <label>Fournisseur <span class="req">*</span></label>
+        <select formControlName="fournisseurId" [class.error]="fieldError('fournisseurId')">
+          <option [ngValue]="null">— Choisir un fournisseur —</option>
+          <option *ngFor="let f of allFournisseurs" [value]="f.id">{{ f.nom }}</option>
+        </select>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeModal()">Annuler</button>
+        <button type="submit" class="btn-submit" [disabled]="modalLoading">
+          <span *ngIf="!modalLoading">{{ modalMode === 'create' ? 'Créer' : 'Enregistrer' }}</span>
+          <span class="spinner" *ngIf="modalLoading"></span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ MODAL AJUSTEMENT ══ -->
+<div class="modal-backdrop" *ngIf="adjustMode" (click)="closeAdjust()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-area">
+        <div class="modal-icon" [class.remove-icon]="adjustMode === 'retirer'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" *ngIf="adjustMode === 'ajouter'">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" *ngIf="adjustMode === 'retirer'">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="8" y1="12" x2="16" y2="12"/>
+          </svg>
+        </div>
+        <div>
+          <h2>{{ adjustMode === 'ajouter' ? 'Ajouter du stock' : 'Retirer du stock' }}</h2>
+          <p>{{ adjustStock?.modeleNom }} — stock actuel : <strong>{{ adjustStock?.qte }}</strong></p>
+        </div>
+      </div>
+      <button class="modal-close" (click)="closeAdjust()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body" [formGroup]="adjustForm">
+      <div class="form-field">
+        <label>Quantité à {{ adjustMode === 'ajouter' ? 'ajouter' : 'retirer' }} <span class="req">*</span></label>
+        <input type="number" formControlName="delta" min="1" placeholder="1"
+               (input)="onAdjustDeltaChange($event)"/>
+        <p class="field-hint" *ngIf="adjustMode === 'retirer' && adjustStock">
+          Maximum : {{ adjustStock.qte }}
+        </p>
+      </div>
+
+      <!-- ── Numéros de série pour l'ajout — même approche FormArray ── -->
+      <div class="seriel-section"
+           *ngIf="adjustMode === 'ajouter' && adjustSerielIdsControls.length > 0"
+           formArrayName="serielIds">
+        <div class="seriel-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2"/>
+            <path d="M4 9h16M9 4v16"/>
+          </svg>
+          <span>Numéros de série <span class="req">*</span></span>
+        </div>
+        <div class="seriel-list">
+          <div class="seriel-item"
+               *ngFor="let ctrl of adjustSerielIdsControls; let i = index">
+            <span class="seriel-index">#{{ i + 1 }}</span>
+            <input
+              type="text"
+              class="seriel-input"
+              [class.seriel-input-error]="isAdjustSerielIdEmpty(ctrl)"
+              [formControlName]="i"
+              placeholder="N° de série obligatoire"
+            />
+            <span class="seriel-required-dot"
+                  *ngIf="isAdjustSerielIdEmpty(ctrl)"
+                  title="Obligatoire">!</span>
+          </div>
+        </div>
+        <p class="seriel-error" *ngIf="adjustSubmitAttempted && hasEmptyAdjustSerielIds()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               style="width:14px;height:14px;flex-shrink:0">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <circle cx="12" cy="16" r="1" fill="currentColor"/>
+          </svg>
+          Tous les numéros de série sont obligatoires.
+        </p>
+      </div>
+
+
+      <div class="seriel-section" *ngIf="adjustMode === 'retirer'">
+        <div class="seriel-section-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+            </svg>
+            <span>
+                Sélectionner les matériels à retirer
+                <span class="req">*</span>
+                <span class="seriel-count-badge" *ngIf="selectedMaterielIdsForRetrait.size > 0">
+                    {{ selectedMaterielIdsForRetrait.size }} sélectionné(s)
+                </span>
+            </span>
+        </div>
+
+        <div *ngIf="loadingMaterielsRetrait" class="skeleton-rows">
+            <div class="skeleton-row" *ngFor="let i of [1,2,3]">
+                <div class="sk sk-text medium"></div><div class="sk sk-badge"></div>
+            </div>
+        </div>
+
+        <div class="seriel-list" *ngIf="!loadingMaterielsRetrait">
+            <div class="seriel-item selectable"
+                 *ngFor="let m of materielsDisponiblesForRetrait"
+                 [class.selected]="isMaterielSelectedForRetrait(m.id)"
+                 (click)="toggleMaterielRetrait(m.id)">
+                <span class="seriel-checkbox">
+                    <svg *ngIf="isMaterielSelectedForRetrait(m.id)" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="2.5"
+                         style="width:14px;height:14px">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </span>
+                <span class="seriel-tag">{{ m.serielId }}</span>
+            </div>
+            <div *ngIf="materielsDisponiblesForRetrait.length === 0" class="empty-state" style="padding:1rem">
+                <span>Aucun matériel EN_STOCK disponible</span>
+            </div>
+        </div>
+    </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeAdjust()">Annuler</button>
+        <button type="button"
+                [ngClass]="adjustMode === 'ajouter' ? 'btn-submit' : 'btn-danger'"
+                [disabled]="adjustLoading || adjustForm.invalid"
+                (click)="submitAdjust()">
+          <span *ngIf="!adjustLoading">{{ adjustMode === 'ajouter' ? 'Ajouter' : 'Retirer' }}</span>
+          <span class="spinner" *ngIf="adjustLoading"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DRAWER MATÉRIELS ══ -->
+<div class="drawer-backdrop" *ngIf="drawerStock" (click)="closeDrawer()">
+  <div class="drawer" (click)="$event.stopPropagation()">
+    <div class="drawer-header">
+      <div class="drawer-title-area">
+        <div class="drawer-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+          </svg>
+        </div>
+        <div>
+          <h2>Instances matériels</h2>
+          <!-- drawerTotal reflète le vrai total backend, pas seulement la page courante -->
+          <p>{{ drawerStock.modeleNom }} — {{ drawerTotal }} unité(s)</p>
+        </div>
+      </div>
+      <button class="modal-close" (click)="closeDrawer()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Skeleton -->
+      <div class="skeleton-rows" *ngIf="drawerLoading">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+          <div class="sk sk-text medium"></div>
+          <div class="sk sk-badge"></div>
+          <div class="sk sk-text long"></div>
+        </div>
+      </div>
+
+      <!-- Table — colonnes ID et Utilisateur supprimées -->
+      <!-- Table — colonnes ID et Utilisateur supprimées -->
+      <table class="data-table" *ngIf="!drawerLoading">
+        <thead>
+          <tr>
+            <th>N° série</th>
+            <th>Statut</th>
+            <th>Site</th>
+            <th>Réservé</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- One alias wrapping the whole tbody content -->
+          <ng-container *ngIf="drawerStock as ds">
+            <tr *ngFor="let m of drawerMateriels" class="data-row">
+
+              <!-- N° série avec édition inline -->
+              <td>
+                <ng-container *ngIf="editingSerielId !== m.id">
+                  <span class="seriel-tag" *ngIf="m.serielId">{{ m.serielId }}</span>
+                  <span class="text-muted-cell" *ngIf="!m.serielId">—</span>
+                  <button class="action-btn edit-btn" style="margin-left:6px"
+                          title="Modifier N° série" (click)="startEditSerielId(m)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" style="width:13px;height:13px">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                  </button>
+                </ng-container>
+                <ng-container *ngIf="editingSerielId === m.id">
+                  <input type="text" class="seriel-input"
+                        [value]="editingSerielValue"
+                        (input)="editingSerielValue = $any($event.target).value"
+                        (keyup.enter)="saveSerielId(m)"
+                        (keyup.escape)="cancelEditSerielId()"
+                        placeholder="N° de série"
+                        style="width:120px" autofocus/>
+                  <button class="action-btn add-btn" style="margin-left:4px"
+                          title="Confirmer" (click)="saveSerielId(m)">✓</button>
+                  <button class="action-btn delete-btn" style="margin-left:2px"
+                          title="Annuler" (click)="cancelEditSerielId()">✕</button>
+                </ng-container>
+              </td>
+
+              <!-- Statut -->
+              <td>
+                <span class="statut-badge" [ngClass]="'statut-' + m.statut">
+                  {{ m.statut }}
+                </span>
+              </td>
+
+              <!-- Site — ds is StockDTO (non-null) here -->
+              <td>
+                <ng-container *ngIf="!ds.fournisseurId">
+                  <span class="site-badge" *ngIf="m.siteNom">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        style="width:11px;height:11px;flex-shrink:0">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                      <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    {{ m.siteNom }}
+                  </span>
+                  <span class="text-muted-cell" *ngIf="!m.siteNom">—</span>
+                </ng-container>
+
+                <ng-container *ngIf="ds.fournisseurId">
+                  <span class="source-tag source-fourn" *ngIf="ds.fournisseurNom">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        style="width:11px;height:11px;flex-shrink:0">
+                      <rect x="2" y="7" width="20" height="14" rx="2"/>
+                      <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+                    </svg>
+                    {{ ds.fournisseurNom }}
+                  </span>
+                  <span class="text-muted-cell" *ngIf="!ds.fournisseurNom">—</span>
+                </ng-container>
+              </td>
+
+              <!-- Réservé -->
+              <td>
+                <span class="commande-ref-badge" *ngIf="m.ligneCommandeId">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      style="width:11px;height:11px;flex-shrink:0">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <path d="M16 10a4 4 0 0 1-8 0"/>
+                  </svg>
+                  Cmd #{{ m.ligneCommandeId }}
+                </span>
+                <span class="text-muted-cell" *ngIf="!m.ligneCommandeId">—</span>
+              </td>
+            </tr>
+          </ng-container>
+
+          <tr *ngIf="!drawerMateriels.length && !drawerLoading">
+            <td colspan="4" class="empty-state">
+              <span>Aucun matériel trouvé</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!--
+        Pagination : drawerTotalPages > 1 garantit que le bouton
+        apparaît dès que le backend renvoie plus d'une page.
+        drawerTotal et drawerPageSize viennent du composant —
+        drawerTotalPages = Math.ceil(drawerTotal / drawerPageSize)
+        est calculé par le backend et stocké à chaque loadDrawerPage().
+      -->
+      <div class="pagination" *ngIf="drawerTotalPages > 1">
+        <button class="pg-btn"
+                [disabled]="drawerPage === 0"
+                (click)="goToDrawerPage(drawerPage - 1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+
+        <button class="pg-num"
+                *ngFor="let p of drawerPages"
+                [class.active]="p === drawerPage"
+                (click)="goToDrawerPage(p)">
+          {{ p + 1 }}
+        </button>
+
+        <button class="pg-btn"
+                [disabled]="drawerPage >= drawerTotalPages - 1"
+                (click)="goToDrawerPage(drawerPage + 1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </button>
+
+        <span class="pg-info">
+          {{ drawerPage * drawerPageSize + 1 }}–{{ Math.min((drawerPage + 1) * drawerPageSize, drawerTotal) }}
+          / {{ drawerTotal }}
+        </span>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL SUPPRESSION ══ -->
+<div class="modal-backdrop" *ngIf="deleteTarget" (click)="cancelDelete()">
+  <div class="modal modal-delete" (click)="$event.stopPropagation()">
+    <div class="delete-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+        <path d="M10 11v6"/><path d="M14 11v6"/>
+      </svg>
+    </div>
+    <h3>Supprimer ce stock ?</h3>
+    <p>Vous allez supprimer le stock de <strong>{{ deleteTarget.modeleNom ?? 'ce modèle' }}</strong>. Cette action est <strong>irréversible</strong>.</p>
+    <div class="delete-actions">
+      <button class="btn-cancel" (click)="cancelDelete()">Annuler</button>
+      <button class="btn-danger" [disabled]="deleteLoading" (click)="executeDelete()">
+        <span *ngIf="!deleteLoading">Supprimer</span>
+        <span class="spinner" *ngIf="deleteLoading"></span>
+      </button>
+    </div>
+  </div>
+</div>

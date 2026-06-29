@@ -1,0 +1,525 @@
+<!-- src/app/demandeur/components/tickets/tickets.component.html -->
+
+<div class="page-tickets">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1 class="page-title">Mes Tickets</h1>
+      <p class="page-subtitle">Suivez l'état de vos demandes en temps réel.</p>
+    </div>
+    <button class="btn-create" (click)="openCreate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Nouveau ticket
+    </button>
+  </div>
+
+  <!-- ══ FILTRES ══════════════════════════════════════════════════ -->
+  <div class="toolbar">
+
+    <div class="search-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Rechercher par N° ticket ou titre..."
+        [value]="searchQuery"
+        (input)="onSearch($event)" />
+      <button class="search-clear" *ngIf="searchQuery" (click)="clearSearch()" title="Effacer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="toolbar-row">
+      <div class="role-filters">
+        <span class="filter-label">Type :</span>
+        <button class="rf-btn" [class.active]="filterType === ''"             (click)="onFilterType('')">Tous</button>
+        <button class="rf-btn" [class.active]="filterType === 'incident'"     (click)="onFilterType('incident')">
+          <span class="dot dot-incident"></span>Incidents
+        </button>
+        <button class="rf-btn" [class.active]="filterType === 'commande'"     (click)="onFilterType('commande')">
+          <span class="dot dot-commande"></span>Commandes
+        </button>
+        <button class="rf-btn" [class.active]="filterType === 'recuperation'" (click)="onFilterType('recuperation')">
+          <span class="dot dot-recuperation"></span>Récupérations
+        </button>
+      </div>
+      <div class="filter-sep"></div>
+      <div class="role-filters">
+        <span class="filter-label">Statut :</span>
+        <button class="rf-btn" [class.active]="filterStatut === ''"         (click)="onFilterStatut('')">Tous</button>
+        <button class="rf-btn" [class.active]="filterStatut === 'ouvert'"   (click)="onFilterStatut('ouvert')">Ouverts</button>
+        <button class="rf-btn" [class.active]="filterStatut === 'accepte'"  (click)="onFilterStatut('accepte')">Acceptés</button>
+        <button class="rf-btn" [class.active]="filterStatut === 'en_cours'" (click)="onFilterStatut('en_cours')">En cours</button>
+        <button class="rf-btn" [class.active]="filterStatut === 'traite'"   (click)="onFilterStatut('traite')">Traités</button>
+        <button class="rf-btn" [class.active]="filterStatut === 'refuse'"   (click)="onFilterStatut('refuse')">Refusés</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TABLE CARD ══════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <!-- Skeleton -->
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text long"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>N° Ticket</th>
+          <th>Type</th>
+          <th>Titre</th>
+          <th>Priorité</th>
+          <th>Statut</th>
+          <th>Créé le</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of tickets; trackBy: trackById" class="data-row">
+
+          <td class="td-num">{{ t.numeroTicket }}</td>
+
+          <td>
+            <span class="type-badge"
+                  [class.type-incident]="t.type === 'incident'"
+                  [class.type-commande]="t.type === 'commande'"
+                  [class.type-recuperation]="t.type === 'recuperation'">
+              {{ t.type === 'incident' ? 'Incident' : t.type === 'commande' ? 'Commande' : 'Récupération' }}
+            </span>
+          </td>
+
+          <td class="td-titre">{{ t.titre }}</td>
+
+          <td>
+            <span class="priorite-dot" [ngClass]="'pd-' + t.priorite">
+              {{ t.priorite | titlecase }}
+            </span>
+          </td>
+
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[t.statut ?? 'ouvert']">
+              {{ statutLabels[t.statut ?? 'ouvert'] }}
+            </span>
+          </td>
+
+          <td class="td-date">{{ t.dateCreation | date:'dd/MM/yyyy' }}</td>
+
+          <td class="td-actions">
+            <div class="actions-group">
+              <button class="action-btn view-btn" title="Voir le détail" (click)="openDetail(t)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button class="action-btn edit-btn" title="Modifier"
+                      *ngIf="canEdit(t)"
+                      (click)="openEdit(t)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+              <button class="action-btn delete-btn" title="Supprimer"
+                      *ngIf="canEdit(t)"
+                      (click)="confirmDelete(t)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                  <path d="M10 11v6"/><path d="M14 11v6"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="!tickets.length && !tableLoading">
+          <td colspan="7" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M9 12h6M9 16h6M9 8h6M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
+            </svg>
+            <span>Aucun ticket trouvé</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button class="pg-btn" [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="pg-num" *ngFor="let p of pages"
+              [class.active]="p === currentPage" (click)="goToPage(p)">{{ p + 1 }}</button>
+      <button class="pg-btn" [disabled]="currentPage >= totalPages - 1" (click)="goToPage(currentPage + 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <span class="pg-info">{{ currentPage * pageSize + 1 }}–{{ pageEnd }} / {{ totalElements }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     MODAL CRÉER / MODIFIER TICKET
+══════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <!-- Succès -->
+    <div class="success-state" *ngIf="submitSuccess">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <h3>{{ modalMode === 'create' ? 'Ticket créé avec succès !' : 'Ticket modifié avec succès !' }}</h3>
+      <p>{{ modalMode === 'create' ? 'Votre demande a bien été enregistrée.' : 'Les modifications ont été sauvegardées.' }}</p>
+    </div>
+
+    <!-- Formulaire -->
+    <ng-container *ngIf="!submitSuccess">
+      <div class="modal-header">
+        <div class="modal-title-area">
+          <div class="modal-icon" [class.edit-icon]="modalMode === 'edit'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" *ngIf="modalMode === 'create'">
+              <path d="M9 12h6M9 16h6M9 8h6M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
+            </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" *ngIf="modalMode === 'edit'">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </div>
+          <div>
+            <h2>{{ modalMode === 'create' ? 'Nouveau ticket' : 'Modifier le ticket' }}</h2>
+            <p *ngIf="modalMode === 'edit' && selectedTicket">{{ selectedTicket.numeroTicket }}</p>
+            <p *ngIf="modalMode === 'create'">Décrivez votre demande avec précision</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form class="modal-body" [formGroup]="ticketForm" (ngSubmit)="submitTicket()">
+
+        <!-- ── Type de ticket ── -->
+        <div class="form-section">
+          <label class="section-label">Type de ticket <span class="req">*</span></label>
+          <div class="type-cards">
+            <div class="type-card" *ngFor="let t of types"
+                 [class.selected]="ticketForm.get('type')?.value === t.value"
+                 (click)="selectType(t.value)">
+              <div class="type-card-info">
+                <strong>{{ t.label }}</strong>
+                <span>{{ t.desc }}</span>
+              </div>
+              <div class="type-card-check" *ngIf="ticketForm.get('type')?.value === t.value">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <span class="field-error" *ngIf="ticketForm.get('type')?.touched && !ticketForm.get('type')?.value">
+            Veuillez choisir un type
+          </span>
+        </div>
+
+        <!-- ── Type de récupération (uniquement pour type = recuperation) ── -->
+        <div class="form-section" *ngIf="showTypeRecuperation">
+          <label class="section-label">Type de récupération <span class="req">*</span></label>
+          <div class="type-cards recup-cards">
+            <div class="type-card" *ngFor="let tr of typesRecuperation"
+                 [class.selected]="ticketForm.get('typeRecuperation')?.value === tr.value"
+                 [class.type-card-deplacement]="tr.value === 'DEPLACEMENT'"
+                 [class.type-card-retour]="tr.value === 'RETOUR_STOCK'"
+                 (click)="selectTypeRecuperation(tr.value)">
+              <span class="type-card-icon">{{ tr.icon }}</span>
+              <div class="type-card-info">
+                <strong>{{ tr.label }}</strong>
+                <span>{{ tr.desc }}</span>
+              </div>
+              <div class="type-card-check" *ngIf="ticketForm.get('typeRecuperation')?.value === tr.value">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <span class="field-error"
+                *ngIf="ticketForm.get('typeRecuperation')?.touched && !ticketForm.get('typeRecuperation')?.value">
+            Veuillez choisir un type de récupération
+          </span>
+
+        </div>
+
+        <!-- ── Titre ── -->
+        <div class="form-field">
+          <label>Titre <span class="req">*</span></label>
+          <input type="text" formControlName="titre"
+                 [class.error]="fieldError('titre')"/>
+          <span class="field-error" *ngIf="fieldError('titre')">{{ fieldError('titre') }}</span>
+        </div>
+
+        <!-- ── Description ── -->
+        <div class="form-field">
+          <label>Description <span class="req">*</span></label>
+          <textarea formControlName="description"
+                    placeholder="Décrivez le problème ou votre demande en détail..."
+                    rows="4"
+                    [class.error]="fieldError('description')"></textarea>
+          <span class="field-error" *ngIf="fieldError('description')">{{ fieldError('description') }}</span>
+        </div>
+
+        <!-- ── Site destination (commande, incident, récupération DEPLACEMENT) ── -->
+        <div class="form-field" *ngIf="showSiteDestination">
+          <label>{{ siteDestinationLabel }} <span class="req">*</span></label>
+          <div class="select-wrap">
+            <svg class="sel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+            </svg>
+            <select formControlName="siteDestination" class="site-select"
+                    [class.error]="fieldError('siteDestination')"
+                    [disabled]="sitesLoading">
+              <option value="" disabled>
+                {{ sitesLoading ? 'Chargement...' : '— Choisir le site de destination —' }}
+              </option>
+              <option *ngFor="let s of sites" [value]="s.nom">{{ s.nom }}</option>
+            </select>
+            <svg class="sel-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <span class="field-error" *ngIf="fieldError('siteDestination')">{{ fieldError('siteDestination') }}</span>
+        </div>
+
+        <!-- ── Priorité ── -->
+        <div class="form-section">
+          <label class="section-label">Priorité <span class="req">*</span></label>
+          <div class="priorite-grid">
+            <button type="button" class="priorite-btn" *ngFor="let p of priorites"
+                    [ngClass]="[p.color, ticketForm.get('priorite')?.value === p.value ? 'selected' : '']"
+                    (click)="selectPriorite(p.value)">
+              {{ p.label }}
+            </button>
+          </div>
+          <span class="field-error" *ngIf="ticketForm.get('priorite')?.touched && !ticketForm.get('priorite')?.value">
+            Veuillez choisir une priorité
+          </span>
+        </div>
+
+        <!-- ── Erreur globale ── -->
+        <div class="submit-error" *ngIf="submitError">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {{ submitError }}
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="closeModal()">Annuler</button>
+          <button type="submit" class="btn-submit" [disabled]="modalLoading">
+            <span *ngIf="!modalLoading">{{ modalMode === 'create' ? 'Soumettre le ticket' : 'Enregistrer' }}</span>
+            <span class="spinner" *ngIf="modalLoading"></span>
+          </button>
+        </div>
+      </form>
+    </ng-container>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     MODAL SUPPRESSION
+══════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="deleteTarget" (click)="cancelDelete()">
+  <div class="modal modal-delete" (click)="$event.stopPropagation()">
+    <div class="delete-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+        <path d="M10 11v6"/><path d="M14 11v6"/>
+      </svg>
+    </div>
+    <h3>Supprimer ce ticket ?</h3>
+    <p>
+      Vous êtes sur le point de supprimer <strong>« {{ deleteTarget!.titre }} »</strong>.
+      Cette action est <strong>irréversible</strong>.
+    </p>
+    <div class="delete-actions">
+      <button class="btn-cancel" (click)="cancelDelete()">Annuler</button>
+      <button class="btn-danger" [disabled]="deleteLoading" (click)="executeDelete()">
+        <span *ngIf="!deleteLoading">Supprimer</span>
+        <span class="spinner" *ngIf="deleteLoading"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     DRAWER DÉTAIL TICKET
+══════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="detailTicket" (click)="closeDetail()">
+  <div class="drawer" (click)="$event.stopPropagation()">
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-num">{{ detailTicket.numeroTicket }}</span>
+        <h3 class="drawer-titre">{{ detailTicket.titre }}</h3>
+      </div>
+      <button class="modal-close" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+
+      <!-- Type -->
+      <div class="detail-row">
+        <span class="detail-label">Type</span>
+        <div class="detail-type-group">
+          <span class="type-badge"
+                [class.type-incident]="detailTicket.type === 'incident'"
+                [class.type-commande]="detailTicket.type === 'commande'"
+                [class.type-recuperation]="detailTicket.type === 'recuperation'">
+            {{ detailTicket.type === 'incident' ? 'Incident' : detailTicket.type === 'commande' ? 'Commande' : 'Récupération' }}
+          </span>
+          <!-- Sous-type récupération -->
+          <span class="recup-type-badge"
+                *ngIf="detailTicket.type === 'recuperation' && detailTicket.typeRecuperation"
+                [class.badge-deplacement]="detailTicket.typeRecuperation === 'DEPLACEMENT'"
+                [class.badge-retour]="detailTicket.typeRecuperation === 'RETOUR_STOCK'">
+            {{ detailTicket.typeRecuperation === 'DEPLACEMENT' ? '🔄 Déplacement' : '📦 Retour stock' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Statut -->
+      <div class="detail-row">
+        <span class="detail-label">Statut</span>
+        <span class="statut-badge" [ngClass]="statutColors[detailTicket.statut ?? 'ouvert']">
+          {{ statutLabels[detailTicket.statut ?? 'ouvert'] }}
+        </span>
+      </div>
+
+      <!-- Priorité -->
+      <div class="detail-row">
+        <span class="detail-label">Priorité</span>
+        <span class="priorite-dot" [ngClass]="'pd-' + detailTicket.priorite">
+          {{ detailTicket.priorite | titlecase }}
+        </span>
+      </div>
+
+      <!-- Dates -->
+      <div class="detail-row">
+        <span class="detail-label">Créé le</span>
+        <span>{{ detailTicket.dateCreation | date:'dd/MM/yyyy à HH:mm' }}</span>
+      </div>
+      <div class="detail-row" *ngIf="detailTicket.dateTraitement">
+        <span class="detail-label">Pris en charge le</span>
+        <span>{{ detailTicket.dateTraitement | date:'dd/MM/yyyy à HH:mm' }}</span>
+      </div>
+      <div class="detail-row" *ngIf="detailTicket.dateCloture">
+        <span class="detail-label">Clôturé le</span>
+        <span>{{ detailTicket.dateCloture | date:'dd/MM/yyyy à HH:mm' }}</span>
+      </div>
+
+      <!-- ══ Localisation (sites) ══ -->
+      <div class="detail-sites-block"
+           *ngIf="detailTicket.type === 'recuperation' || detailTicket.siteDestination">
+        <div class="detail-sites-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="10" r="3"/>
+            <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 14 8 14s8-8.75 8-14a8 8 0 0 0-8-8z"/>
+          </svg>
+          Localisation
+        </div>
+
+        <!-- RETOUR_STOCK — destination automatique -->
+        <div class="site-retour-auto"
+             *ngIf="detailTicket.type === 'recuperation' && detailTicket.typeRecuperation === 'RETOUR_STOCK'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 .49-3.51"/>
+          </svg>
+          Retour au stock d'origine — destination calculée automatiquement
+        </div>
+
+        <!-- DEPLACEMENT ou commande/incident — affichage site destination -->
+        <div class="detail-sites-row"
+             *ngIf="detailTicket.typeRecuperation !== 'RETOUR_STOCK'">
+          <div class="site-chip site-chip-dest" *ngIf="drawerShowSiteDestination">
+            <span class="site-chip-label">{{ drawerSiteDestinationLabel }}</span>
+            <span class="site-chip-value">{{ detailTicket.siteDestination }}</span>
+          </div>
+        </div>
+      </div>
+      <!-- ══ Fin Localisation ══ -->
+
+      <!-- Description -->
+      <div class="detail-desc">
+        <span class="detail-label">Description</span>
+        <p>{{ detailTicket.description }}</p>
+      </div>
+
+      <!-- Intervenants -->
+      <div class="detail-row" *ngIf="detailTicket.correspondantNom">
+        <span class="detail-label">Correspondant</span>
+        <span>{{ detailTicket.correspondantPrenom }} {{ detailTicket.correspondantNom }}</span>
+      </div>
+      <div class="detail-row" *ngIf="detailTicket.gestionnaireNom">
+        <span class="detail-label">Gestionnaire</span>
+        <span>{{ detailTicket.gestionnairePrenom }} {{ detailTicket.gestionnaireNom }}</span>
+      </div>
+
+      <!-- Commentaire -->
+      <div class="detail-comment" *ngIf="detailTicket.commentaireCorrespondant">
+        <span class="detail-label">Commentaire</span>
+        <div class="comment-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <p>{{ detailTicket.commentaireCorrespondant }}</p>
+        </div>
+      </div>
+
+      <!-- Actions rapides -->
+      <div class="drawer-actions" *ngIf="canEdit(detailTicket)">
+        <button class="btn-drawer-edit" (click)="openEditFromDrawer(detailTicket)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          Modifier ce ticket
+        </button>
+        <button class="btn-drawer-delete" (click)="confirmDeleteFromDrawer(detailTicket)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          </svg>
+          Supprimer
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

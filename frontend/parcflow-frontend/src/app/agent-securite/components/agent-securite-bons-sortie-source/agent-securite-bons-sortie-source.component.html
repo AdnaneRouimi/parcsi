@@ -1,0 +1,420 @@
+<!-- src/app/agent-securite/components/agent-securite-bons-sortie-source/agent-securite-bons-sortie-source.component.html -->
+
+<div class="page-bons">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <div class="page-title-row">
+        <div class="agent-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          AGENT SÉCURITÉ
+        </div>
+        <h1 class="page-title">Bons de Sortie</h1>
+        <span class="source-label" *ngIf="siteSourceNom">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          {{ siteSourceNom }}
+        </span>
+      </div>
+      <p class="page-subtitle">
+        Confirmez physiquement les sorties de matériel depuis votre site.
+      </p>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-chip stat-pending">
+        <span class="stat-num">{{ nbEnAttente }}</span>
+        <span class="stat-label">À confirmer</span>
+      </div>
+      <div class="stat-chip stat-done">
+        <span class="stat-num">{{ nbSortisAujourdhui }}</span>
+        <span class="stat-label">Sortis aujourd'hui</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ALERTE SCAN ═══════════════════════════════════════════════════ -->
+  <div class="scan-banner" *ngIf="nbEnAttente > 0">
+    <div class="scan-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/>
+        <path d="M14 14h.01M14 17h.01M17 14h.01M20 14h.01M20 17h3M17 20h.01M20 20h.01"/>
+      </svg>
+    </div>
+    <div class="scan-text">
+      <span class="scan-title">{{ nbEnAttente }} bon{{ nbEnAttente > 1 ? 's' : '' }} en attente de confirmation de sortie</span>
+      <span class="scan-sub">Vérifiez le matériel physiquement avant de valider.</span>
+    </div>
+    <div class="scan-pulse"></div>
+  </div>
+
+  <!-- ══ FILTRES ════════════════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <div class="search-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Rechercher par N° bon, commande, site destination..."
+        [value]="searchQuery"
+        (input)="onSearch($event)" />
+      <button class="search-clear" *ngIf="searchQuery" (click)="clearSearch()" title="Effacer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ TABLE CARD ═════════════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <!-- Skeleton -->
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>N° Bon</th>
+          <th>Type</th>
+          <th>Référence</th>
+          <th>Site destination</th>
+          <th>Statut</th>
+          <th>Généré le</th>
+          <th>Validations</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let b of bonsFiltered; trackBy: trackById"
+          class="data-row"
+          [class.row-ready]="b.statut === 'Valide_niv2'"
+          [class.row-done]="b.statut === 'Valide_agent'"
+        >
+
+          <!-- N° Bon -->
+          <td class="td-num-bon">
+            <span class="bon-num-badge">{{ b.numeroBon }}</span>
+          </td>
+
+          <!-- N° Commande -->
+          <td>
+            <span class="type-badge type-recup" *ngIf="b.type === 'RECUPERATION'">RÉCUP.</span>
+            <span class="type-badge type-cmd"   *ngIf="b.type !== 'RECUPERATION'">CMD</span>
+          </td>
+
+          <!-- Référence (CMD ou RÉCUP) -->
+          <td class="td-commande">
+            <!-- Cas COMMANDE -->
+            <ng-container *ngIf="b.type !== 'RECUPERATION'">
+              <span class="commande-ref" *ngIf="b.numeroCommande">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                  <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                </svg>
+                {{ b.numeroCommande }}
+              </span>
+              <span class="text-muted-cell" *ngIf="!b.numeroCommande">—</span>
+            </ng-container>
+
+            <!-- Cas RECUPERATION -->
+            <ng-container *ngIf="b.type === 'RECUPERATION'">
+              <span class="commande-ref recup-ref" *ngIf="b.numeroRecuperation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                  <polyline points="1 4 1 10 7 10"/>
+                  <path d="M3.51 15a9 9 0 1 0 .49-3.43"/>
+                </svg>
+                {{ b.numeroRecuperation }}
+              </span>
+              <span class="text-muted-cell" *ngIf="!b.numeroRecuperation">—</span>
+            </ng-container>
+          </td>
+
+          <!-- Site destination -->
+          <td class="td-site">
+            <span *ngIf="b.siteDestinationNom" class="site-dest-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {{ b.siteDestinationNom }}
+            </span>
+            <span class="text-muted-cell" *ngIf="!b.siteDestinationNom">—</span>
+          </td>
+
+          <!-- Statut -->
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[b.statut ?? 'En_attente']">
+              <span class="statut-dot"></span>
+              {{ statutLabels[b.statut ?? 'En_attente'] }}
+            </span>
+          </td>
+
+          <!-- Date génération -->
+          <td class="td-date">{{ b.dateGeneration | date:'dd/MM/yyyy HH:mm' }}</td>
+
+          <!-- Validations chain -->
+          <td class="td-validations">
+            <div class="validation-chain">
+              <!-- Niv1 -->
+              <div class="chain-step"
+                   [class.done]="['Valide_niv1','Valide_niv2','Valide_agent'].includes(b.statut ?? '')"
+                   title="Validation Niv.1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="9" height="9">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>N1</span>
+              </div>
+              <div class="chain-line"
+                   [class.done]="['Valide_niv2','Valide_agent'].includes(b.statut ?? '')"></div>
+              <!-- Niv2 -->
+              <div class="chain-step"
+                   [class.done]="['Valide_niv2','Valide_agent'].includes(b.statut ?? '')"
+                   title="Validation Niv.2 / Direction">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="9" height="9">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>N2</span>
+              </div>
+              <div class="chain-line"
+                   [class.done]="b.statut === 'Valide_agent'"></div>
+              <!-- Agent -->
+              <div class="chain-step agent-step"
+                   [class.done]="b.statut === 'Valide_agent'"
+                   [class.active]="b.statut === 'Valide_niv2'"
+                   title="Confirmation de sortie">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="9" height="9">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span>AG</span>
+              </div>
+            </div>
+          </td>
+
+          <!-- ══ Actions ══════════════════════════════════════════ -->
+          <td class="td-actions">
+            <div class="actions-group">
+
+              <!-- Visualiser le PDF -->
+              <button
+                class="action-btn view-btn"
+                title="Visualiser le bon de sortie (PDF)"
+                (click)="openPdf(b)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+              </button>
+
+              <!-- Télécharger le PDF -->
+              <button
+                class="action-btn download-btn"
+                title="Télécharger le PDF"
+                (click)="downloadPdf(b, $event)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+
+              <!-- Confirmer la sortie -->
+              <button
+                class="action-btn confirm-btn"
+                title="Confirmer la sortie physique"
+                *ngIf="canConfirmerSortie(b)"
+                (click)="openConfirm(b)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+              </button>
+
+              <!-- Déjà confirmé -->
+              <button
+                class="action-btn done-btn"
+                title="Sortie déjà confirmée"
+                *ngIf="dejaConfirme(b)"
+                disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </button>
+
+            </div>
+          </td>
+        </tr>
+
+        <!-- Empty state -->
+        <tr *ngIf="!bonsFiltered.length && !tableLoading">
+          <td colspan="8" class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <span>Aucun bon de sortie disponible</span>
+            <p class="empty-sub">Les bons approuvés par la direction pour votre site apparaîtront ici.</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ PDF VIEWER MODAL ════════════════════════════════════════════════ -->
+<app-pdf-viewer-modal
+  *ngIf="pdfBon?.id"
+  [bonId]="pdfBon!.id!"
+  [numeroBon]="pdfBon!.numeroBon ?? ''"
+  (closed)="closePdf()">
+</app-pdf-viewer-modal>
+
+<!-- ══ MODAL DE CONFIRMATION SORTIE ═══════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="confirmBon" (click)="closeConfirm()">
+  <div class="modal modal-confirm" (click)="$event.stopPropagation()">
+
+    <!-- Succès -->
+    <div class="success-state" *ngIf="confirmSuccess">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <h3>Sortie confirmée !</h3>
+      <p>Le bon <strong>{{ confirmBon.numeroBon }}</strong> a été marqué comme sorti. Le circuit est complet.</p>
+    </div>
+
+    <ng-container *ngIf="!confirmSuccess">
+      <div class="modal-header">
+        <div class="modal-title-area">
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Confirmer la sortie physique</h2>
+            <p>Vérification agent sécurité — Site source</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeConfirm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="recap-card">
+          <div class="recap-row">
+            <span class="recap-label">N° Bon</span>
+            <span class="recap-val bon-badge-sm">{{ confirmBon!.numeroBon }}</span>
+          </div>
+          <div class="recap-row">
+            <span class="recap-label">
+              {{ confirmBon!.type === 'RECUPERATION' ? 'Récupération' : 'Commande' }}
+            </span>
+            <span class="recap-val">
+              <ng-container *ngIf="confirmBon!.type === 'RECUPERATION'">
+                {{ confirmBon!.numeroRecuperation ?? '—' }}
+              </ng-container>
+              <ng-container *ngIf="confirmBon!.type !== 'RECUPERATION'">
+                {{ confirmBon!.numeroCommande ?? '—' }}
+              </ng-container>
+            </span>
+          </div>
+          <div class="recap-row">
+            <span class="recap-label">Site destination</span>
+            <span class="recap-val">{{ confirmBon!.siteDestinationNom ?? '—' }}</span>
+          </div>
+          <div class="recap-row">
+            <span class="recap-label">Statut actuel</span>
+            <span class="statut-badge recap-statut" [ngClass]="statutColors[confirmBon!.statut ?? 'En_attente']">
+              <span class="statut-dot"></span>
+              {{ statutLabels[confirmBon!.statut ?? 'En_attente'] }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Checklist de vérification -->
+        <div class="checklist-card">
+          <div class="checklist-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+              <polyline points="9 11 12 14 22 4"/>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+            Points de vérification avant confirmation
+          </div>
+          <ul class="checklist">
+            <li>
+              <span class="check-dot"></span>
+              Le bon de sortie présenté correspond au matériel physique
+            </li>
+            <li>
+              <span class="check-dot"></span>
+              Les références et quantités ont été vérifiées
+            </li>
+            <li>
+              <span class="check-dot"></span>
+              Le transporteur / destinataire est dûment identifié
+            </li>
+            <li>
+              <span class="check-dot"></span>
+              Le bon est dûment signé par les deux niveaux d'approbation
+            </li>
+          </ul>
+        </div>
+
+        <div class="info-banner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span>En confirmant, vous attestez que le matériel a bien quitté physiquement votre site. Cette action est définitive et enregistrée avec votre identité.</span>
+        </div>
+
+        <div class="submit-error" *ngIf="confirmError">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {{ confirmError }}
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeConfirm()">Annuler</button>
+        <button class="btn-confirm-sortie" [disabled]="confirmLoading" (click)="executeConfirmerSortie()">
+          <ng-container *ngIf="!confirmLoading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="15" height="15">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Confirmer la sortie
+          </ng-container>
+          <span class="spinner" *ngIf="confirmLoading"></span>
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</div>

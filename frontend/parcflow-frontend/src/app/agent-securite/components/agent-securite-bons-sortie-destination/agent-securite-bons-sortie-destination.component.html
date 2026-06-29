@@ -1,0 +1,290 @@
+<!-- src/app/agent-securite/components/agent-securite-bons-sortie-destination/agent-securite-bons-sortie-destination.component.html -->
+
+<div class="page-bons">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <div class="page-title-row">
+        <div class="agent-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          AGENT SÉCURITÉ
+        </div>
+        <h1 class="page-title">Bons de Sortie</h1>
+        <span class="dest-label" *ngIf="siteDestNom">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+            <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+          </svg>
+          Destination · {{ siteDestNom }}
+        </span>
+      </div>
+      <p class="page-subtitle">
+        Consultez les bons de sortie à destination de votre site.
+      </p>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-chip stat-transit">
+        <span class="stat-num">{{ nbEnTransit }}</span>
+        <span class="stat-label">En transit</span>
+      </div>
+      <div class="stat-chip stat-total">
+        <span class="stat-num">{{ nbTotal }}</span>
+        <span class="stat-label">Total</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BANNIÈRE TRANSIT ══════════════════════════════════════════════ -->
+  <div class="transit-banner" *ngIf="nbEnTransit > 0">
+    <div class="transit-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="1" y="3" width="15" height="13" rx="1"/>
+        <path d="M16 8h4l3 3v5h-7V8z"/>
+        <circle cx="5.5" cy="18.5" r="2.5"/>
+        <circle cx="18.5" cy="18.5" r="2.5"/>
+      </svg>
+    </div>
+    <div class="transit-text">
+      <span class="transit-title">{{ nbEnTransit }} livraison{{ nbEnTransit > 1 ? 's' : '' }} en transit vers votre site</span>
+      <span class="transit-sub">Ces bons ont quitté leur site source et sont en route.</span>
+    </div>
+    <div class="transit-pulse"></div>
+  </div>
+
+  <!-- ══ FILTRES ════════════════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <div class="search-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Rechercher par N° bon, commande, récupération, site source..."
+        [value]="searchQuery"
+        (input)="onSearch($event)" />
+      <button class="search-clear" *ngIf="searchQuery" (click)="clearSearch()" title="Effacer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ READ-ONLY NOTICE ═══════════════════════════════════════════════ -->
+  <div class="readonly-notice">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+    <span>Mode consultation — Vous visualisez uniquement les bons à destination de votre site. Aucune action de validation n'est requise.</span>
+  </div>
+
+  <!-- ══ TABLE CARD ═════════════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <!-- Skeleton -->
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>N° Bon</th>
+          <th>Type</th>
+          <th>Référence</th>
+          <th>Site source</th>
+          <th>Statut</th>
+          <th>Généré le</th>
+          <th>Progression</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let b of bonsFiltered; trackBy: trackById"
+          class="data-row"
+          [class.row-transit]="b.statut === 'Valide_agent'"
+          [class.row-pending]="b.statut === 'Valide_niv2'"
+        >
+
+          <!-- N° Bon -->
+          <td class="td-num-bon">
+            <span class="bon-num-badge">{{ b.numeroBon }}</span>
+          </td>
+
+          <!-- Type -->
+          <td>
+            <span class="type-badge type-recup" *ngIf="b.type === 'RECUPERATION'">RÉCUP.</span>
+            <span class="type-badge type-cmd"   *ngIf="b.type !== 'RECUPERATION'">CMD</span>
+          </td>
+
+          <!-- Référence (CMD ou RÉCUP) -->
+          <td class="td-commande">
+            <!-- Cas COMMANDE -->
+            <ng-container *ngIf="b.type !== 'RECUPERATION'">
+              <span class="commande-ref" *ngIf="b.numeroCommande">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                  <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                </svg>
+                {{ b.numeroCommande }}
+              </span>
+              <span class="text-muted-cell" *ngIf="!b.numeroCommande">—</span>
+            </ng-container>
+
+            <!-- Cas RECUPERATION -->
+            <ng-container *ngIf="b.type === 'RECUPERATION'">
+              <span class="commande-ref recup-ref" *ngIf="b.numeroRecuperation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                  <polyline points="1 4 1 10 7 10"/>
+                  <path d="M3.51 15a9 9 0 1 0 .49-3.43"/>
+                </svg>
+                {{ b.numeroRecuperation }}
+              </span>
+              <span class="text-muted-cell" *ngIf="!b.numeroRecuperation">—</span>
+            </ng-container>
+          </td>
+
+          <!-- Site source -->
+          <td class="td-site">
+            <span *ngIf="b.siteSourceNom" class="site-source-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {{ b.siteSourceNom }}
+            </span>
+            <span class="text-muted-cell" *ngIf="!b.siteSourceNom">—</span>
+          </td>
+
+          <!-- Statut -->
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[b.statut ?? 'En_attente']">
+              <span class="statut-dot"></span>
+              {{ statutLabels[b.statut ?? 'En_attente'] }}
+            </span>
+          </td>
+
+          <!-- Date génération -->
+          <td class="td-date">{{ b.dateGeneration | date:'dd/MM/yyyy HH:mm' }}</td>
+
+          <!-- Progression (pipeline visuel) -->
+          <td class="td-progress">
+            <div class="progress-pipeline">
+
+              <!-- Étape 1 : Niv1 -->
+              <div class="pipe-step"
+                   [class.done]="['Valide_niv1','Valide_niv2','Valide_agent'].includes(b.statut ?? '')"
+                   title="Approbation Niv.1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="8" height="8">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>N1</span>
+              </div>
+
+              <div class="pipe-line"
+                   [class.done]="['Valide_niv2','Valide_agent'].includes(b.statut ?? '')"></div>
+
+              <!-- Étape 2 : Niv2 -->
+              <div class="pipe-step"
+                   [class.done]="['Valide_niv2','Valide_agent'].includes(b.statut ?? '')"
+                   title="Approbation Niv.2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="8" height="8">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>N2</span>
+              </div>
+
+              <div class="pipe-line"
+                   [class.done]="b.statut === 'Valide_agent'"></div>
+
+              <!-- Étape 3 : Sortie confirmée / Transit -->
+              <div class="pipe-step transit-step"
+                   [class.done]="b.statut === 'Valide_agent'"
+                   [class.active]="b.statut === 'Valide_niv2'"
+                   title="Sortie confirmée – En transit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="8" height="8">
+                  <rect x="1" y="3" width="15" height="13" rx="1"/>
+                  <path d="M16 8h4l3 3v5h-7V8z"/>
+                  <circle cx="5.5" cy="18.5" r="2.5"/>
+                  <circle cx="18.5" cy="18.5" r="2.5"/>
+                </svg>
+                <span>TR</span>
+              </div>
+
+            </div>
+          </td>
+
+          <!-- ══ Actions (lecture seule) ══════════════════════════ -->
+          <td class="td-actions">
+            <div class="actions-group">
+
+              <!-- Visualiser le PDF -->
+              <button
+                class="action-btn view-btn"
+                title="Visualiser le bon de sortie (PDF)"
+                (click)="openPdf(b)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+              </button>
+
+              <!-- Télécharger le PDF -->
+              <button
+                class="action-btn download-btn"
+                title="Télécharger le PDF"
+                (click)="downloadPdf(b, $event)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+
+            </div>
+          </td>
+        </tr>
+
+        <!-- Empty state -->
+        <tr *ngIf="!bonsFiltered.length && !tableLoading">
+          <td colspan="8" class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                <rect x="1" y="3" width="15" height="13" rx="1"/>
+                <path d="M16 8h4l3 3v5h-7V8z"/>
+                <circle cx="5.5" cy="18.5" r="2.5"/>
+                <circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+            </div>
+            <span>Aucun bon de sortie pour votre site</span>
+            <p class="empty-sub">Les bons de sortie à destination de votre site apparaîtront ici dès leur émission.</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ PDF VIEWER MODAL ════════════════════════════════════════════════ -->
+<app-pdf-viewer-modal
+  *ngIf="pdfBon?.id"
+  [bonId]="pdfBon!.id!"
+  [numeroBon]="pdfBon!.numeroBon ?? ''"
+  (closed)="closePdf()">
+</app-pdf-viewer-modal>

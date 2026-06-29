@@ -1,0 +1,213 @@
+// src/app/gestionnaire/components/gestionnaire-stats/gestionnaire-stats.component.scss
+
+:host {
+  --gold-500:    #D4A017;
+  --gold-700:    #C9952A;
+  --purple-500:  #7c3aed;
+  --purple-700:  #5b21b6;
+  --purple-100:  #ede9fe;
+
+  --bg-surface:  #ffffff;
+  --bg-raised:   #f0eef8;
+  --bg-hover:    #e9e6f5;
+
+  --border:      rgba(124,58,237,0.10);
+  --border-md:   rgba(124,58,237,0.18);
+
+  --text-primary:   #1e1b4b;
+  --text-secondary: #5b5899;
+  --text-muted:     #9490b8;
+
+  display: block;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
+}
+
+// ── Page ────────────────────────────────────────────────────────
+.gstats-page {
+  display: flex; flex-direction: column; gap: 20px;
+  animation: fadeUp .35s ease both;
+}
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+// ── Header ──────────────────────────────────────────────────────
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; }
+
+.page-title {
+  font-size: 22px; font-weight: 800;
+  background: linear-gradient(135deg, var(--gold-700), var(--purple-500));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+// ── Skeleton ────────────────────────────────────────────────────
+.global-skeleton { display: flex; flex-direction: column; gap: 16px; }
+.sk-tab-row  { display: flex; gap: 8px; }
+.sk-tab      { width: 160px; height: 44px; background: var(--bg-raised); border-radius: 10px; animation: shimmer 1.4s infinite; }
+.sk-kpi-row  { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.sk-kpi      { height: 80px; background: var(--bg-raised); border-radius: 12px; animation: shimmer 1.4s infinite; }
+.sk-cards    { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sk-card     { height: 200px; background: var(--bg-raised); border-radius: 16px; animation: shimmer 1.4s infinite; }
+@keyframes shimmer { 0%,100%{opacity:.4;} 50%{opacity:.7;} }
+
+// ── Tabs ────────────────────────────────────────────────────────
+.tab-bar { display: flex; gap: 8px; border-bottom: 2px solid var(--border); }
+
+.tab-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 20px 12px;
+  background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px;
+  cursor: pointer; color: var(--text-muted); font-size: 14px; font-weight: 600;
+  font-family: inherit; transition: all .15s;
+  svg { width: 16px; height: 16px; }
+
+  &:hover { color: var(--text-secondary); }
+  &.active {
+    color: var(--purple-500);
+    border-bottom-color: var(--purple-500);
+  }
+}
+
+.tab-count {
+  font-size: 11px; font-weight: 700;
+  background: var(--purple-100); color: var(--purple-700);
+  padding: 2px 8px; border-radius: 20px;
+}
+
+// ── Panel ───────────────────────────────────────────────────────
+.panel { display: flex; flex-direction: column; gap: 16px; animation: fadeUp .3s ease; }
+
+// ── KPI row ─────────────────────────────────────────────────────
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+.kpi-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px;
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: transform .18s, box-shadow .18s;
+  &:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,58,237,.08); }
+
+  .kpi-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    svg { width: 20px; height: 20px; }
+  }
+  .kpi-body  { display: flex; flex-direction: column; gap: 2px; }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi-value { font-size: 26px; font-weight: 800; color: var(--text-primary); line-height: 1; }
+
+  &.kpi-gold   { border-top: 2px solid var(--gold-500);  .kpi-icon { background: #fef3c7; svg { stroke: var(--gold-700); } } }
+  &.kpi-purple { border-top: 2px solid var(--purple-500); .kpi-icon { background: var(--purple-100); svg { stroke: var(--purple-700); } } }
+  &.kpi-green  { border-top: 2px solid #22c55e;          .kpi-icon { background: #dcfce7; svg { stroke: #16a34a; } } }
+  &.kpi-red    { border-top: 2px solid #ef4444;          .kpi-icon { background: #fee2e2; svg { stroke: #dc2626; } } }
+  &.kpi-slate  { border-top: 2px solid #94a3b8;          .kpi-icon { background: #f1f5f9; svg { stroke: #64748b; } } }
+}
+
+// ── Charts grid ─────────────────────────────────────────────────
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.dash-card {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px 22px;
+}
+
+.recent-card { grid-column: 1 / -1; }
+
+.card-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+  h3 { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+}
+.card-badge {
+  font-size: 10px; font-weight: 700;
+  background: var(--purple-100); color: var(--purple-700);
+  padding: 3px 9px; border-radius: 20px;
+}
+.card-link {
+  font-size: 12px; color: var(--purple-500); text-decoration: none; font-weight: 600;
+  &:hover { color: var(--purple-700); }
+}
+
+// ── Chart body split (barres + donut) ────────────────────────────
+.chart-body-split { display: flex; align-items: center; gap: 20px; }
+
+.statut-bars { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+.sbar-item {}
+.sbar-label-row { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+.sbar-dot   { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sbar-label { font-size: 12px; color: var(--text-secondary); flex: 1; }
+.sbar-count { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.sbar-track { height: 5px; background: var(--bg-raised); border-radius: 3px; overflow: hidden; }
+.sbar-fill  { height: 100%; border-radius: 3px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+
+.donut-wrap { flex-shrink: 0; }
+.donut-svg  { width: 110px; height: 110px; }
+
+// ── Priorité bars ────────────────────────────────────────────────
+.prio-bars { display: flex; flex-direction: column; gap: 12px; }
+.prio-row  { display: flex; flex-direction: column; gap: 5px; }
+.prio-header { display: flex; justify-content: space-between; }
+.prio-label  { font-size: 12px; color: var(--text-secondary); }
+.prio-count  { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+.prio-track  { height: 8px; background: var(--bg-raised); border-radius: 4px; overflow: hidden; }
+.prio-fill   { height: 100%; border-radius: 4px; transition: width .6s cubic-bezier(.4,0,.2,1); opacity: .85; }
+
+// ── Recent list ──────────────────────────────────────────────────
+.recent-list { display: flex; flex-direction: column; }
+
+.recent-row {
+  display: grid; grid-template-columns: 120px 1fr auto;
+  align-items: center; gap: 12px;
+  padding: 10px 4px; border-bottom: 1px solid var(--border);
+  &:last-child { border-bottom: none; }
+  &:hover { background: var(--bg-hover); border-radius: 8px; }
+}
+
+.recent-num   { font-size: 11px; font-weight: 700; color: var(--gold-700); white-space: nowrap; }
+.recent-titre { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty-msg    { text-align: center; padding: 20px; font-size: 13px; color: var(--text-muted); }
+
+// ── Ticket statut badges ─────────────────────────────────────────
+.statut-badge {
+  font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap;
+  &.s-ouvert   { background: rgba(148,163,184,.12); color: #64748b; border: 1px solid rgba(148,163,184,.3); }
+  &.s-accepte  { background: rgba(34,197,94,.12);   color: #16a34a; border: 1px solid rgba(34,197,94,.3); }
+  &.s-refuse   { background: rgba(239,68,68,.12);   color: #dc2626; border: 1px solid rgba(239,68,68,.3); }
+  &.s-encours  { background: rgba(167,139,250,.12); color: #7c3aed; border: 1px solid rgba(167,139,250,.3); }
+  &.s-traite   { background: rgba(212,160,23,.12);  color: var(--gold-700); border: 1px solid rgba(212,160,23,.3); }
+}
+
+// ── Commande statut badges ───────────────────────────────────────
+.cstatut-badge {
+  font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap;
+  &.cs-commandee { background: rgba(148,163,184,.12); color: #64748b; border: 1px solid rgba(148,163,184,.3); }
+  &.cs-encours   { background: rgba(167,139,250,.12); color: #7c3aed; border: 1px solid rgba(167,139,250,.3); }
+  &.cs-livree    { background: rgba(34,197,94,.12);   color: #16a34a; border: 1px solid rgba(34,197,94,.3); }
+  &.cs-annulee   { background: rgba(239,68,68,.12);   color: #dc2626; border: 1px solid rgba(239,68,68,.3); }
+}
+
+// ── Taux de livraison ────────────────────────────────────────────
+.rate-wrap  { display: flex; align-items: center; gap: 24px; }
+.rate-gauge { width: 120px; height: 120px; flex-shrink: 0; }
+.rate-rows  { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.rate-row   {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--text-secondary);
+  strong { margin-left: auto; font-weight: 700; color: var(--text-primary); }
+}
+.rate-dot   { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+// ── Responsive ──────────────────────────────────────────────────
+@media (max-width: 1100px) {
+  .kpi-row     { grid-template-columns: repeat(2, 1fr); }
+  .charts-grid { grid-template-columns: 1fr; }
+  .recent-card { grid-column: auto; }
+}
+@media (max-width: 640px) {
+  .kpi-row { grid-template-columns: 1fr 1fr; }
+  .tab-btn { padding: 8px 12px; font-size: 12px; }
+}

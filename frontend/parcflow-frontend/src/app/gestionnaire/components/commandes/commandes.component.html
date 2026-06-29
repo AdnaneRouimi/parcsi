@@ -1,0 +1,630 @@
+<!-- src/app/gestionnaire/components/commandes/commandes.component.html -->
+
+<div class="page-commandes">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1 class="page-title">Gestion des Commandes</h1>
+      <p class="page-subtitle">Créez et suivez les commandes de matériel.</p>
+    </div>
+    <button class="btn-create" (click)="openCreate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Nouvelle commande
+    </button>
+  </div>
+
+  <!-- ══ FILTRES ══════════════════════════════════════════════════ -->
+  <div class="toolbar">
+  <div class="search-bar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input
+      type="text"
+      placeholder="Rechercher par N° commande, ticket..."
+      [value]="searchQuery"
+      (input)="onSearch($event)" />
+    <button class="search-clear" *ngIf="searchQuery" (click)="clearSearch()" title="Effacer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="toolbar-row">
+    <div class="role-filters">
+      <span class="filter-label">Statut :</span>
+      <button class="rf-btn" [class.active]="filterStatut === ''"          (click)="onFilterStatut('')">Tous</button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Commandee'" (click)="onFilterStatut('Commandee')">
+        <span class="dot dot-commandee"></span>Commandées
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'En_cours'"  (click)="onFilterStatut('En_cours')">
+        <span class="dot dot-encours"></span>En cours
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'A_expedier'" (click)="onFilterStatut('A_expedier')">
+        <span class="dot dot-aexpedier"></span>À expédier
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Expedier'" (click)="onFilterStatut('Expedier')">
+        <span class="dot dot-expedier"></span>Expédiées
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Livree'"    (click)="onFilterStatut('Livree')">
+        <span class="dot dot-livree"></span>Livrées
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Annulee'"   (click)="onFilterStatut('Annulee')">
+        <span class="dot dot-annulee"></span>Annulées
+      </button>
+    </div>
+  </div>
+</div>
+
+  <!-- ══ TABLE CARD ══════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text long"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>N° Commande</th>
+          <th>N° Ticket</th>
+          <th>Titre</th>
+          <th>Correspondant réception</th>
+          <th>Site destination</th>
+          <th>Statut</th>
+          <th>Date commande</th>
+          <th>Lignes</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of commandes; trackBy: trackById" class="data-row">
+          <td class="td-num-commande">
+            <span class="commande-num-badge">{{ c.numeroCommande ?? '#' + c.id }}</span>
+          </td>
+          <td class="td-num">{{ c.ticketNumero }}</td>
+          <td class="td-titre">{{ c.ticketTitre }}</td>
+          <td class="td-person">
+            <span *ngIf="c.correspondantReceptionNom">
+              {{ c.correspondantReceptionPrenom }} {{ c.correspondantReceptionNom }}
+            </span>
+            <span class="text-muted-cell" *ngIf="!c.correspondantReceptionNom">À la réception</span>
+          </td>
+          <td class="td-site-dest">
+            <span *ngIf="c.siteDestinationNom" class="site-dest-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {{ c.siteDestinationNom }}
+            </span>
+            <span class="text-muted-cell" *ngIf="!c.siteDestinationNom">—</span>
+          </td>
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[c.statut ?? 'Commandee']">
+              {{ statutLabels[c.statut ?? 'Commandee'] }}
+            </span>
+          </td>
+          <td class="td-date">{{ c.dateCommande | date:'dd/MM/yyyy' }}</td>
+          <td class="td-lignes">
+            <span class="lignes-count">{{ c.lignes.length }} ligne(s)</span>
+          </td>
+          <td class="td-actions">
+            <div class="actions-group">
+              <button class="action-btn view-btn" title="Voir le détail" (click)="openDetail(c)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button class="action-btn delete-btn" title="Annuler la commande"
+                      *ngIf="canAnnuler(c)" (click)="openAnnul(c)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="15" y1="9" x2="9" y2="15"/>
+                  <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="!commandes.length && !tableLoading">
+          <td colspan="9" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+            </svg>
+            <span>Aucune commande trouvée</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button class="pg-btn" [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="pg-num" *ngFor="let p of pages" [class.active]="p === currentPage" (click)="goToPage(p)">{{ p + 1 }}</button>
+      <button class="pg-btn" [disabled]="currentPage >= totalPages - 1" (click)="goToPage(currentPage + 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <span class="pg-info">{{ currentPage * pageSize + 1 }}–{{ pageEnd }} / {{ totalElements }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CRÉER COMMANDE ════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal modal-large" (click)="$event.stopPropagation()">
+
+    <div class="success-state" *ngIf="submitSuccess">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <h3>Commande créée avec succès !</h3>
+      <p>La commande a été enregistrée. Les matériels sélectionnés sont maintenant <strong>réservés</strong>.</p>
+    </div>
+
+    <ng-container *ngIf="!submitSuccess">
+      <div class="modal-header">
+        <div class="modal-title-area">
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <path d="M16 10a4 4 0 01-8 0"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Nouvelle commande</h2>
+            <p>Sélectionnez le ticket, le site destination et définissez les lignes</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form class="modal-body" [formGroup]="commandeForm" (ngSubmit)="submitCommande()">
+
+        <!-- ── Ticket associé ────────────────────────────────── -->
+        <div class="form-field">
+          <label>Ticket associé <span class="req">*</span></label>
+          <div class="ticket-mode-toggle">
+            <button type="button" class="tmg-btn" [class.active]="!modeSmax" (click)="toggleModeSmax(false)">Ticket interne</button>
+            <button type="button" class="tmg-btn tmg-smax" [class.active]="modeSmax" (click)="toggleModeSmax(true)">SMAX</button>
+          </div>
+          <select *ngIf="!modeSmax" formControlName="ticketSm" (change)="onTicketChange()">
+            <option [ngValue]="null">— Choisir un ticket —</option>
+            <option *ngFor="let t of ticketsAcceptes" [ngValue]="t.id">
+              {{ t.numeroTicket }} — {{ t.titre }}
+            </option>
+          </select>
+          <input *ngIf="modeSmax" type="text" formControlName="numeroTicketExterne"
+                 placeholder="Ex : SMAX-2024-00123" autocomplete="off"/>
+          <div class="alerte-loading" *ngIf="alerteLoading && !modeSmax">
+            <span class="spinner-sm"></span>
+            <span>Vérification des commandes existantes…</span>
+          </div>
+        </div>
+
+        <!-- ── Alerte commandes actives ──────────────────────── -->
+        <div class="ticket-alerte" *ngIf="showTicketAlerte && !alerteLoading">
+          <div class="alerte-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span>Ce ticket a déjà une commande active</span>
+          </div>
+          <div class="alerte-commandes">
+            <div class="alerte-commande-row" *ngFor="let ac of commandesActivesTicket">
+              <span class="alerte-num">{{ ac.numeroCommande }}</span>
+              <span class="statut-badge" [ngClass]="statutColors[ac.statut ?? 'Commandee']">{{ statutLabels[ac.statut ?? 'Commandee'] }}</span>
+              <span class="alerte-date">créée le {{ ac.dateCommande | date:'dd/MM/yyyy' }}</span>
+            </div>
+          </div>
+          <p class="alerte-question">Voulez-vous tout de même créer une nouvelle commande pour ce ticket ?</p>
+          <div class="alerte-actions">
+            <button type="button" class="btn-alerte-annuler" (click)="annulerAlerte()">Changer de ticket</button>
+            <button type="button" class="btn-alerte-confirmer" (click)="confirmerMalgresAlerte()">Oui, créer quand même</button>
+          </div>
+        </div>
+
+        <!-- ── Contenu principal (masqué si alerte) ──────────── -->
+        <ng-container *ngIf="!showTicketAlerte">
+
+          <!-- ── Site de destination (global à la commande) ──── -->
+          <div class="form-section">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              Site de destination
+            </div>
+            <div class="form-field">
+              <label>Site qui va recevoir les matériels</label>
+              <select formControlName="siteDestinationId">
+                <option [ngValue]="null">— Non précisé pour l'instant —</option>
+                <option *ngFor="let s of sites" [ngValue]="s.id">{{ s.nom }}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ── Lignes de commande ─────────────────────────── -->
+          <div class="lignes-section">
+            <div class="lignes-header">
+              <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+                  <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+                  <rect x="9" y="3" width="6" height="4" rx="1"/>
+                </svg>
+                Lignes de commande <span class="req">*</span>
+              </div>
+              <button type="button" class="btn-add-ligne" (click)="addLigne()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                Ajouter une ligne
+              </button>
+            </div>
+
+            <div formArrayName="lignes">
+              <div class="ligne-card" *ngFor="let ligne of lignes.controls; let i = index" [formGroupName]="i">
+
+                <div class="ligne-card-header">
+                  <span class="ligne-num">Ligne {{ i + 1 }}</span>
+                  <button type="button" class="btn-remove-ligne" *ngIf="lignes.length > 1"
+                          (click)="removeLigne(i)" title="Supprimer cette ligne">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Modèle / Qté / Source -->
+                <div class="ligne-fields">
+                  <div class="form-field">
+                    <label>Modèle <span class="req">*</span></label>
+                    <select formControlName="modeleId" (change)="loadDispoForLigne(i)" [class.error]="ligneFieldError(i, 'modeleId')">
+                      <option [ngValue]="null">— Choisir un modèle —</option>
+                      <option *ngFor="let m of modeles" [ngValue]="m.id">
+                        {{ m.nom }}<ng-container *ngIf="m.typeNom"> · {{ m.typeNom }}</ng-container>
+                      </option>
+                    </select>
+                    <span class="field-error" *ngIf="ligneFieldError(i, 'modeleId')">{{ ligneFieldError(i, 'modeleId') }}</span>
+                  </div>
+                  <div class="form-field form-field-sm">
+                    <label>Quantité <span class="req">*</span></label>
+                    <input type="number" formControlName="qte" min="1" (change)="loadDispoForLigne(i)" [class.error]="ligneFieldError(i, 'qte')"/>
+                    <span class="field-error" *ngIf="ligneFieldError(i, 'qte')">{{ ligneFieldError(i, 'qte') }}</span>
+                  </div>
+                  <div class="form-field form-field-sm">
+                    <label>Source <span class="req">*</span></label>
+                    <select formControlName="sourceType" (change)="onSourceTypeChange(i)">
+                      <option *ngFor="let s of sourceTypes" [value]="s.value">{{ s.label }}</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Détail source : site -->
+                <div class="source-detail" *ngIf="ligne.get('sourceType')?.value === 'site'">
+                  <div class="source-icon site-source-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                      <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                  </div>
+                  <div class="form-field flex-1">
+                    <label>Site source <span class="req">*</span></label>
+                    <select formControlName="siteId" [disabled]="dispoLoading[i]"
+                            (change)="loadInstancesForLigne(i)">
+                      <option [ngValue]="null">{{ dispoLoading[i] ? 'Chargement…' : '— Choisir un site —' }}</option>
+                      <option *ngFor="let s of sitesDispoParLigne[i]" [ngValue]="s.id">{{ s.nom }}</option>
+                    </select>
+                    <span class="field-hint" *ngIf="!dispoLoading[i] && sitesDispoParLigne[i]?.length === 0 && ligne.get('modeleId')?.value">
+                      Aucun site avec stock suffisant pour ce modèle.
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Détail source : fournisseur -->
+                <div class="source-detail" *ngIf="ligne.get('sourceType')?.value === 'fournisseur'">
+                  <div class="source-icon fourn-source-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="2" y="7" width="20" height="14" rx="2"/>
+                      <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+                    </svg>
+                  </div>
+                  <div class="form-field flex-1">
+                    <label>Fournisseur <span class="req">*</span></label>
+                    <select formControlName="fournisseurId" [disabled]="dispoLoading[i]"
+                            (change)="loadInstancesForLigne(i)">
+                      <option [ngValue]="null">{{ dispoLoading[i] ? 'Chargement…' : '— Choisir un fournisseur —' }}</option>
+                      <option *ngFor="let f of fournisseursDispoParLigne[i]" [ngValue]="f.id">{{ f.nom }}</option>
+                    </select>
+                    <span class="field-hint" *ngIf="!dispoLoading[i] && fournisseursDispoParLigne[i]?.length === 0 && ligne.get('modeleId')?.value">
+                      Aucun fournisseur disponible pour ce modèle et cette quantité.
+                    </span>
+                  </div>
+                </div>
+
+                <!-- ── Sélection d'instances (optionnel) ──────── -->
+                <div class="instances-section"
+                     *ngIf="(ligne.get('siteId')?.value || ligne.get('fournisseurId')?.value)">
+
+                  <div class="instances-header">
+                    <div class="instances-title">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14">
+                        <rect x="2" y="3" width="20" height="14" rx="2"/>
+                        <path d="M8 21h8M12 17v4"/>
+                      </svg>
+                      Instances matériels
+                      <span class="instances-optionnel">(optionnel)</span>
+                    </div>
+                    <div class="instances-counter" *ngIf="nbInstancesSelectionnees(i) > 0">
+                      <span class="counter-badge">
+                        {{ nbInstancesSelectionnees(i) }} / {{ maxSelectionnable(i) }} sélectionné(s)
+                      </span>
+                      <button type="button" class="btn-clear-instances" (click)="clearInstancesForLigne(i)">
+                        Tout désélectionner
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Chargement instances -->
+                  <div class="instances-loading" *ngIf="instancesLoading[i]">
+                    <span class="spinner-sm"></span>
+                    <span>Chargement des instances disponibles…</span>
+                  </div>
+
+                  <!-- Aucune instance -->
+                  <div class="instances-empty"
+                       *ngIf="!instancesLoading[i] && (instancesParLigne[i] ?? []).length === 0">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16">
+                      <circle cx="12" cy="12" r="10"/>
+                      <line x1="12" y1="8" x2="12" y2="12"/>
+                      <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    Aucune instance disponible pour cette source. La commande sera traitée globalement.
+                  </div>
+
+                  <!-- Liste des instances -->
+                  <!-- FIX TS2532 : (instancesParLigne[i] ?? []).length résout l'erreur "possibly undefined" -->
+                  <div class="instances-list"
+                       *ngIf="!instancesLoading[i] && (instancesParLigne[i] ?? []).length > 0">
+                    <p class="instances-hint">
+                      Choisissez jusqu'à <strong>{{ maxSelectionnable(i) }}</strong> instance(s) à réserver précisément.
+                      Si vous ne sélectionnez rien, la quantité sera réservée de façon globale.
+                    </p>
+                    <div class="instances-grid">
+                      <button
+                        type="button"
+                        *ngFor="let inst of instancesParLigne[i]; trackBy: trackByInstanceId"
+                        class="instance-chip"
+                        [class.selected]="isInstanceSelectionnee(i, inst.id)"
+                        [class.disabled]="!isInstanceSelectionnee(i, inst.id) && nbInstancesSelectionnees(i) >= maxSelectionnable(i)"
+                        [disabled]="!isInstanceSelectionnee(i, inst.id) && nbInstancesSelectionnees(i) >= maxSelectionnable(i)"
+                        (click)="toggleInstance(i, inst.id)"
+                        [title]="inst.serielId ? 'N° série : ' + inst.serielId : 'Pas encore de numéro de série'"
+                      >
+                        <!-- Icône check (visible si sélectionné) -->
+                        <svg *ngIf="isInstanceSelectionnee(i, inst.id)"
+                             class="chip-check"
+                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                             width="13" height="13">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <!-- Icône matériel (visible si non sélectionné) -->
+                        <svg *ngIf="!isInstanceSelectionnee(i, inst.id)"
+                             class="chip-icon"
+                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                             width="13" height="13">
+                          <rect x="2" y="3" width="20" height="14" rx="2"/>
+                          <path d="M8 21h8M12 17v4"/>
+                        </svg>
+
+                        <span class="chip-label">
+                          <span *ngIf="inst.serielId" class="chip-seriel">{{ inst.serielId }}</span>
+                          <span *ngIf="!inst.serielId" class="chip-no-seriel">Sans n° série</span>
+
+                        </span>
+
+                        <span class="chip-statut-dot" [title]="inst.statut"></span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Résumé de la sélection -->
+                  <div class="instances-resume" *ngIf="nbInstancesSelectionnees(i) > 0">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                      <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>
+                      {{ nbInstancesSelectionnees(i) }} instance(s) seront marquées
+                      <strong>En réserve</strong> dès la création de la commande.
+                    </span>
+                  </div>
+                </div>
+                <!-- /instances-section -->
+
+              </div>
+            </div>
+          </div>
+          <!-- /lignes-section -->
+
+          <div class="submit-error" *ngIf="submitError">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            {{ submitError }}
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-cancel" (click)="closeModal()">Annuler</button>
+            <button type="submit" class="btn-submit" [disabled]="modalLoading">
+              <span *ngIf="!modalLoading">Créer la commande</span>
+              <span class="spinner" *ngIf="modalLoading"></span>
+            </button>
+          </div>
+
+        </ng-container>
+      </form>
+    </ng-container>
+  </div>
+</div>
+
+<!-- ══ MODAL ANNULATION ══════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="annulTarget" (click)="closeAnnul()">
+  <div class="modal modal-delete" (click)="$event.stopPropagation()">
+    <div class="delete-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+    </div>
+    <h3>Annuler la commande ?</h3>
+    <p>
+      Commande <strong>{{ annulTarget!.numeroCommande }}</strong><br/>
+      Ticket {{ annulTarget!.ticketNumero }} — {{ annulTarget!.ticketTitre }}
+    </p>
+    <div class="form-field motif-field">
+      <label>Motif d'annulation</label>
+      <input type="text" [(ngModel)]="annulMotif" placeholder="Ex: Stock insuffisant…"/>
+    </div>
+    <div class="delete-actions">
+      <button class="btn-cancel" (click)="closeAnnul()">Retour</button>
+      <button class="btn-danger" [disabled]="annulLoading" (click)="executeAnnul()">
+        <span *ngIf="!annulLoading">Confirmer l'annulation</span>
+        <span class="spinner" *ngIf="annulLoading"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DRAWER DÉTAIL ═════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="detailCommande" (click)="closeDetail()">
+  <div class="drawer" (click)="$event.stopPropagation()">
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-num">{{ detailCommande.numeroCommande ?? '#' + detailCommande.id }}</span>
+        <span class="drawer-ticket-num">Ticket {{ detailCommande.ticketNumero }}</span>
+        <h3 class="drawer-titre">{{ detailCommande.ticketTitre }}</h3>
+      </div>
+      <button class="modal-close" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+
+      <div class="detail-row">
+        <span class="detail-label">Statut</span>
+        <span class="statut-badge" [ngClass]="statutColors[detailCommande.statut ?? 'Commandee']">
+          {{ statutLabels[detailCommande.statut ?? 'Commandee'] }}
+        </span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-label">Gestionnaire</span>
+        <span>{{ detailCommande.gestionnairePrenom }} {{ detailCommande.gestionnaireNom }}</span>
+      </div>
+
+      <!-- Correspondant réception -->
+      <div class="detail-row" *ngIf="detailCommande.correspondantReceptionNom">
+        <span class="detail-label">Correspondant réception</span>
+        <span>{{ detailCommande.correspondantReceptionPrenom }} {{ detailCommande.correspondantReceptionNom }}</span>
+      </div>
+      <div class="detail-row" *ngIf="!detailCommande.correspondantReceptionNom">
+        <span class="detail-label">Correspondant réception</span>
+        <span class="text-muted-cell">À assigner à la réception</span>
+      </div>
+
+      <!-- Site destination -->
+      <div class="detail-row" *ngIf="detailCommande.siteDestinationNom">
+        <span class="detail-label">Site destination</span>
+        <span class="site-dest-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          {{ detailCommande.siteDestinationNom }}
+        </span>
+      </div>
+      <div class="detail-row" *ngIf="!detailCommande.siteDestinationNom">
+        <span class="detail-label">Site destination</span>
+        <span class="text-muted-cell">Non précisé</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-label">Date commande</span>
+        <span>{{ detailCommande.dateCommande | date:'dd/MM/yyyy' }}</span>
+      </div>
+      <div class="detail-row" *ngIf="detailCommande.dateReception">
+        <span class="detail-label">Date réception</span>
+        <span>{{ detailCommande.dateReception | date:'dd/MM/yyyy' }}</span>
+      </div>
+
+      <!-- Lignes -->
+      <div class="lignes-detail">
+        <span class="detail-label">Lignes de commande</span>
+        <div class="ligne-detail-card" *ngFor="let l of detailCommande.lignes; let i = index">
+          <div class="ldc-top">
+            <span class="ldc-num">L{{ i + 1 }}</span>
+            <span class="ldc-modele">{{ l.modeleNom ?? 'Modèle #' + l.modeleId }}</span>
+            <span class="ldc-type" *ngIf="l.typeNom">{{ l.typeNom }}</span>
+          </div>
+          <div class="ldc-meta">
+            <span class="ldc-qte">Qté : <strong>{{ l.qte }}</strong></span>
+            <span class="source-badge"
+                  [class.source-site]="l.sourceType === 'site'"
+                  [class.source-fourn]="l.sourceType === 'fournisseur'">
+              {{ l.sourceType === 'site' ? '🏢 ' + (l.siteNom ?? 'Site') : '🏭 ' + (l.fournisseurNom ?? 'Fournisseur') }}
+            </span>
+          </div>
+          <!-- N° de série réservés -->
+          <div class="ldc-serials" *ngIf="l.serielIds && l.serielIds.length > 0">
+            <span class="serial-label">N° série réservés :</span>
+            <div class="serial-chips">
+              <span class="serial-chip" *ngFor="let s of l.serielIds">{{ s }}</span>
+            </div>
+          </div>
+          <div class="ldc-serials ldc-no-serial" *ngIf="!l.serielIds || l.serielIds.length === 0">
+            <span class="text-muted-cell">Instances non précisées — réservation globale</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-actions" *ngIf="canAnnuler(detailCommande)">
+        <button class="btn-drawer-delete" (click)="openAnnulFromDrawer(detailCommande)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+          Annuler la commande
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

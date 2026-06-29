@@ -1,0 +1,220 @@
+<!-- src/app/agent-securite/components/agent-securite-stats/agent-securite-stats.component.html -->
+
+<div class="stats-page">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Mes statistiques</h1>
+      <p class="page-subtitle">Bons de sortie rattachés à votre site.</p>
+    </div>
+    <a class="header-link" [routerLink]="['/agent-securite/bons-sortie']">
+      Voir les bons →
+    </a>
+  </div>
+
+  <!-- ══ SKELETON ═════════════════════════════════════════════════ -->
+  <div class="skeleton-wrap" *ngIf="loading">
+    <div class="skeleton-grid">
+      <div class="sk-card" *ngFor="let i of [1,2,3,4]"></div>
+    </div>
+    <div class="skeleton-grid-2">
+      <div class="sk-card tall"></div>
+      <div class="sk-card tall"></div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- ══ KPI CARDS ══════════════════════════════════════════════ -->
+    <div class="kpi-grid">
+
+      <!-- Total bons -->
+      <div class="kpi-card kpi-gold">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Total bons</span>
+          <span class="kpi-value">{{ kpi.total }}</span>
+        </div>
+      </div>
+
+      <!-- En attente -->
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">En attente</span>
+          <span class="kpi-value">{{ kpi.enAttente }}</span>
+          <span class="kpi-sub">{{ pct(kpi.enAttente) }}% du total</span>
+        </div>
+      </div>
+
+      <!-- Validés -->
+      <div class="kpi-card kpi-green">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Validés</span>
+          <span class="kpi-value">{{ kpi.valides }}</span>
+          <span class="kpi-sub">{{ pct(kpi.valides) }}% du total</span>
+        </div>
+      </div>
+
+      <!-- Commandes -->
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="1" y="3" width="15" height="13" rx="2"/>
+            <path d="M16 8h5l2 5v3h-7V8z"/>
+            <circle cx="5.5" cy="18.5" r="2.5"/>
+            <circle cx="18.5" cy="18.5" r="2.5"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Commandes</span>
+          <span class="kpi-value">{{ kpi.commandesUniq }}</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══ GRAPHES ═══════════════════════════════════════════════ -->
+    <div class="charts-grid">
+
+      <!-- ── Répartition statuts + donut ── -->
+      <div class="dash-card">
+        <div class="card-header">
+          <h3>Répartition des bons</h3>
+          <span class="card-badge">{{ kpi.total }} bons</span>
+        </div>
+
+        <div class="statut-list">
+          <div class="statut-item" *ngFor="let s of statutData">
+            <div class="statut-label-row">
+              <span class="statut-dot" [style.background]="s.bgVar"></span>
+              <span class="statut-label">{{ s.label }}</span>
+              <span class="statut-pct">{{ pct(s.count) }}%</span>
+              <span class="statut-count">{{ s.count }}</span>
+            </div>
+            <div class="statut-bar-track">
+              <div class="statut-bar-fill"
+                   [style.width]="kpi.total ? (s.count / kpi.total * 100) + '%' : '0%'"
+                   [style.background]="s.bgVar">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Donut -->
+        <div class="donut-wrapper">
+          <svg viewBox="0 0 120 120" class="donut-svg">
+            <circle cx="60" cy="60" r="44" fill="none" stroke="#fef3c7" stroke-width="18"/>
+            <!-- En attente -->
+            <circle cx="60" cy="60" r="44" fill="none"
+                    [attr.stroke]="statutData[0].bgVar" stroke-width="18"
+                    [attr.stroke-dasharray]="donutDash(0)"
+                    stroke-dashoffset="0" stroke-linecap="round"/>
+            <!-- Validés -->
+            <circle cx="60" cy="60" r="44" fill="none"
+                    [attr.stroke]="statutData[1].bgVar" stroke-width="18"
+                    [attr.stroke-dasharray]="donutDash(1)"
+                    [attr.stroke-dashoffset]="donutOffset(1)" stroke-linecap="round"/>
+            <!-- texte central -->
+            <text x="60" y="55" text-anchor="middle" font-size="18" font-weight="700" fill="#1e1b4b">
+              {{ kpi.total }}
+            </text>
+            <text x="60" y="72" text-anchor="middle" font-size="9" fill="#7c6fa0">bons</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ── Colonne droite ── -->
+      <div class="right-col">
+
+        <!-- Taux de validation -->
+        <div class="dash-card rate-card">
+          <div class="card-header"><h3>Taux de validation</h3></div>
+          <div class="rate-display">
+            <div class="rate-circle">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#dcfce7" stroke-width="12"/>
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="12"
+                        stroke-linecap="round"
+                        [attr.stroke-dasharray]="kpi.total ? (kpi.valides / kpi.total * 251.2) + ' 251.2' : '0 251.2'"
+                        stroke-dashoffset="62.8"
+                        transform="rotate(-90 50 50)"/>
+                <text x="50" y="46" text-anchor="middle" font-size="16" font-weight="800" fill="#1e1b4b">
+                  {{ pct(kpi.valides) }}%
+                </text>
+                <text x="50" y="62" text-anchor="middle" font-size="8" fill="#9490b8">validés</text>
+              </svg>
+            </div>
+            <div class="rate-rows">
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#22c55e"></span>
+                <span>Validés</span>
+                <strong>{{ kpi.valides }}</strong>
+              </div>
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#f59e0b"></span>
+                <span>En attente</span>
+                <strong>{{ kpi.enAttente }}</strong>
+              </div>
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#2563eb"></span>
+                <span>Commandes</span>
+                <strong>{{ kpi.commandesUniq }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activité 6 derniers mois -->
+        <div class="dash-card">
+          <div class="card-header"><h3>Activité (6 mois)</h3></div>
+
+          <div class="monthly-bars" *ngIf="kpi.total > 0; else noData">
+            <div class="monthly-item" *ngFor="let m of monthlyData">
+              <div class="monthly-bar-wrap">
+                <div class="monthly-bar-fill"
+                     [style.height]="maxMonthly ? (m.count / maxMonthly * 100) + '%' : '0%'"
+                     [class.has-data]="m.count > 0">
+                </div>
+              </div>
+              <span class="monthly-count" *ngIf="m.count > 0">{{ m.count }}</span>
+              <span class="monthly-label">{{ m.label }}</span>
+            </div>
+          </div>
+
+          <ng-template #noData>
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3 3h18v18H3z" opacity=".2"/>
+                <path d="M8 12h8M12 8v8"/>
+              </svg>
+              <span>Aucune donnée disponible</span>
+            </div>
+          </ng-template>
+        </div>
+
+      </div>
+    </div>
+
+  </ng-container>
+</div>

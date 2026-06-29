@@ -1,0 +1,529 @@
+<!-- src/app/gestionnaire/components/recuperations/recuperations.component.html -->
+
+<div class="page-recuperations">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1 class="page-title">Gestion des Récupérations</h1>
+      <p class="page-subtitle">Créez et suivez les récupérations de matériel.</p>
+    </div>
+    <button class="btn-create" (click)="openCreate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Nouvelle récupération
+    </button>
+  </div>
+
+  <!-- ══ FILTRES ══════════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <div class="search-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Rechercher par N° récupération, ticket..."
+        [value]="searchQuery"
+        (input)="onSearch($event)" />
+      <button class="search-clear" *ngIf="searchQuery" (click)="clearSearch()" title="Effacer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="toolbar-row">
+      <div class="role-filters">
+        <span class="filter-label">Statut :</span>
+        <button class="rf-btn" [class.active]="filterStatut === ''"             (click)="onFilterStatut('')">Tous</button>
+        <button class="rf-btn" [class.active]="filterStatut === 'Initiee'"      (click)="onFilterStatut('Initiee')">
+          <span class="dot dot-initiee"></span>Initiées
+        </button>
+        <button class="rf-btn" [class.active]="filterStatut === 'En_cours'"     (click)="onFilterStatut('En_cours')">
+          <span class="dot dot-encours"></span>En cours
+        </button>
+        <button class="rf-btn" [class.active]="filterStatut === 'A_expedier'"   (click)="onFilterStatut('A_expedier')">
+          <span class="dot dot-aexpedier"></span>À expédier
+        </button>
+        <button class="rf-btn" [class.active]="filterStatut === 'Expedier'"     (click)="onFilterStatut('Expedier')">
+          <span class="dot dot-expedier"></span>Expédiées
+        </button>
+        <button class="rf-btn" [class.active]="filterStatut === 'Receptionnee'" (click)="onFilterStatut('Receptionnee')">
+          <span class="dot dot-receptionnee"></span>Réceptionnées
+        </button>
+        <button class="rf-btn" [class.active]="filterStatut === 'Annulee'"      (click)="onFilterStatut('Annulee')">
+          <span class="dot dot-annulee"></span>Annulées
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TABLE CARD ══════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text long"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>N° Récupération</th>
+          <th>N° Ticket</th>
+          <th>Type</th>
+          <th>Site destination</th>
+          <th>Statut</th>
+          <th>Date</th>
+          <th>Matériels</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of recuperations; trackBy: trackById" class="data-row">
+
+          <!-- N° récupération -->
+          <td class="td-num-recup">
+            <span class="recup-num-badge">{{ r.numeroRecuperation ?? '#' + r.id }}</span>
+          </td>
+
+          <!-- Ticket -->
+          <td class="td-num">{{ r.ticketNumero ?? '—' }}</td>
+
+
+          <!-- Type -->
+          <td>
+            <span class="type-badge" [ngClass]="typeColors[r.typeRecuperation ?? 'DEPLACEMENT']">
+              {{ typeLabels[r.typeRecuperation ?? 'DEPLACEMENT'] }}
+            </span>
+          </td>
+
+          <!-- Site destination (DEPLACEMENT uniquement) -->
+          <td class="td-site-dest">
+            <span *ngIf="r.siteDestinationNom" class="site-dest-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {{ r.siteDestinationNom }}
+            </span>
+            <span class="text-muted-cell" *ngIf="!r.siteDestinationNom">—</span>
+          </td>
+
+          <!-- Statut -->
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[r.statut ?? 'Initiee']">
+              {{ statutLabels[r.statut ?? 'Initiee'] }}
+            </span>
+          </td>
+
+          <!-- Date -->
+          <td class="td-date">{{ r.dateRecuperation | date:'dd/MM/yyyy' }}</td>
+
+          <!-- Matériels -->
+          <td class="td-lignes">
+            <span class="lignes-count">{{ nbLignes(r) }} mat.</span>
+          </td>
+
+          <!-- Actions -->
+          <td class="td-actions">
+            <div class="actions-group">
+              <button class="action-btn view-btn" title="Voir le détail" (click)="openDetail(r)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button class="action-btn delete-btn" title="Annuler la récupération"
+                      *ngIf="canAnnuler(r)" (click)="openAnnul(r)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="15" y1="9" x2="9" y2="15"/>
+                  <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="!recuperations.length && !tableLoading">
+          <td colspan="9" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+              <polyline points="7.5 4.21 12 6.81 16.5 4.21"/><polyline points="7.5 19.79 7.5 14.6 3 12"/><polyline points="21 12 16.5 14.6 16.5 19.79"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+            </svg>
+            <span>Aucune récupération trouvée</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button class="pg-btn" [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="pg-num" *ngFor="let p of pages" [class.active]="p === currentPage" (click)="goToPage(p)">{{ p + 1 }}</button>
+      <button class="pg-btn" [disabled]="currentPage >= totalPages - 1" (click)="goToPage(currentPage + 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <span class="pg-info">{{ currentPage * pageSize + 1 }}–{{ pageEnd }} / {{ totalElements }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CRÉER RÉCUPÉRATION ════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal modal-large" (click)="$event.stopPropagation()">
+
+    <!-- ── Succès ───────────────────────────────────────────── -->
+    <div class="success-state" *ngIf="submitSuccess">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <h3>Récupération créée avec succès !</h3>
+      <p>La récupération a été enregistrée. Le correspondant du site source sera notifié.</p>
+    </div>
+
+    <ng-container *ngIf="!submitSuccess">
+      <div class="modal-header">
+        <div class="modal-title-area">
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+              <polyline points="7.5 4.21 12 6.81 16.5 4.21"/><polyline points="12 22.08 12 12"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Nouvelle récupération</h2>
+            <p>Définissez le type, le ticket associé et les matériels à récupérer</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form class="modal-body" [formGroup]="recuperationForm" (ngSubmit)="submitRecuperation()">
+
+
+
+        <!-- ── Type de récupération ──────────────────────────── -->
+        <div class="form-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            Type de récupération <span class="req">*</span>
+          </div>
+          <div class="type-cards">
+            <button
+              type="button"
+              class="type-card"
+              *ngFor="let t of typeOptions"
+              [class.active]="typeRecuperation === t.value"
+              (click)="recuperationForm.get('typeRecuperation')!.setValue(t.value)">
+              <svg class="type-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path [attr.d]="t.icon"/>
+              </svg>
+              <span class="type-card-label">{{ t.label }}</span>
+              <span class="type-card-desc">{{ t.desc }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ── Ticket associé ────────────────────────────────── -->
+        <div class="form-field">
+          <label>Ticket associé</label>
+          <div class="ticket-mode-toggle">
+            <button type="button" class="tmg-btn" [class.active]="!modeSmax" (click)="toggleModeSmax(false)">Ticket interne</button>
+            <button type="button" class="tmg-btn tmg-smax" [class.active]="modeSmax" (click)="toggleModeSmax(true)">SMAX</button>
+          </div>
+          <select *ngIf="!modeSmax" formControlName="ticketSm">
+            <option [ngValue]="null">— Choisir un ticket —</option>
+            <option *ngFor="let t of ticketsAcceptes" [ngValue]="t.id">
+              {{ t.numeroTicket }} — {{ t.titre }}
+            </option>
+          </select>
+          <input *ngIf="modeSmax" type="text" formControlName="numeroTicketExterne"
+                 placeholder="Ex : SMAX-2024-00123" autocomplete="off"/>
+        </div>
+
+        <!-- ── Site de destination (DEPLACEMENT uniquement) ──── -->
+        <div class="form-section" *ngIf="isDeplacement">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            Site destination
+            <span class="req">*</span>
+          </div>
+          <div class="form-field">
+            <label>Site qui va recevoir les matériels</label>
+            <select formControlName="siteDestinationId"
+                    [class.error]="isDeplacement && recuperationForm.get('siteDestinationId')?.invalid && recuperationForm.get('siteDestinationId')?.touched">
+              <option [ngValue]="null">— Choisir un site —</option>
+              <option *ngFor="let s of sites" [ngValue]="s.id">{{ s.nom }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ── Info retour stock ─────────────────────────────── -->
+        <div class="info-banner" *ngIf="!isDeplacement">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span>
+            Pour un retour stock, la destination est automatiquement déduite
+            du stock d'origine de chaque matériel — aucun site à préciser.
+          </span>
+        </div>
+
+        <!-- ── Lignes (matériels) ─────────────────────────────── -->
+        <div class="lignes-section">
+          <div class="lignes-header">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <path d="M8 21h8M12 17v4"/>
+              </svg>
+              Matériels à récupérer <span class="req">*</span>
+            </div>
+            <button type="button" class="btn-add-ligne" (click)="addLigne()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Ajouter un matériel
+            </button>
+          </div>
+
+          <div formArrayName="lignes">
+            <div class="ligne-card" *ngFor="let ligne of lignes.controls; let i = index" [formGroupName]="i">
+
+              <div class="ligne-card-header">
+                <span class="ligne-num">Mat. {{ i + 1 }}</span>
+                <button type="button" class="btn-remove-ligne" *ngIf="lignes.length > 1"
+                        (click)="removeLigne(i)" title="Supprimer ce matériel">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- N° de série -->
+              <div class="form-field">
+                <label>
+                  Numéro de série <span class="req">*</span>
+                </label>
+                <div class="seriel-input-wrap">
+                  <svg class="seriel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="2" y="3" width="20" height="14" rx="2"/>
+                    <path d="M8 21h8M12 17v4"/>
+                  </svg>
+                  <input
+                    type="text"
+                    formControlName="serielId"
+                    placeholder="Ex : SN-2024-00123"
+                    autocomplete="off"
+                    [class.error]="ligneFieldError(i, 'serielId')"/>
+                </div>
+                <span class="field-error" *ngIf="ligneFieldError(i, 'serielId')">
+                  {{ ligneFieldError(i, 'serielId') }}
+                </span>
+                <span class="field-hint">
+                  Le modèle, site source et propriétaire seront déduits automatiquement du numéro de série.
+                </span>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Erreur ─────────────────────────────────────────── -->
+        <div class="submit-error" *ngIf="submitError">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {{ submitError }}
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="closeModal()">Annuler</button>
+          <button type="submit" class="btn-submit" [disabled]="modalLoading">
+            <span *ngIf="!modalLoading">Créer la récupération</span>
+            <span class="spinner" *ngIf="modalLoading"></span>
+          </button>
+        </div>
+
+      </form>
+    </ng-container>
+  </div>
+</div>
+
+<!-- ══ MODAL ANNULATION ══════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="annulTarget" (click)="closeAnnul()">
+  <div class="modal modal-delete" (click)="$event.stopPropagation()">
+    <div class="delete-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+    </div>
+    <h3>Annuler la récupération ?</h3>
+    <p>
+      Récupération <strong>{{ annulTarget!.numeroRecuperation }}</strong><br/>
+    </p>
+    <div class="form-field motif-field">
+      <label>Motif d'annulation</label>
+      <input type="text" [(ngModel)]="annulMotif" placeholder="Ex: Matériel déjà retourné…"/>
+    </div>
+    <div class="delete-actions">
+      <button class="btn-cancel" (click)="closeAnnul()">Retour</button>
+      <button class="btn-danger" [disabled]="annulLoading" (click)="executeAnnul()">
+        <span *ngIf="!annulLoading">Confirmer l'annulation</span>
+        <span class="spinner" *ngIf="annulLoading"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DRAWER DÉTAIL ═════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="detailRecuperation" (click)="closeDetail()">
+  <div class="drawer" (click)="$event.stopPropagation()">
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-num">{{ detailRecuperation.numeroRecuperation ?? '#' + detailRecuperation.id }}</span>
+        <span class="drawer-ticket-num" *ngIf="detailRecuperation.ticketNumero">
+          Ticket {{ detailRecuperation.ticketNumero }}
+        </span>
+      </div>
+      <button class="modal-close" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+
+      <!-- Statut + Type -->
+      <div class="detail-row">
+        <span class="detail-label">Statut</span>
+        <span class="statut-badge" [ngClass]="statutColors[detailRecuperation.statut ?? 'Initiee']">
+          {{ statutLabels[detailRecuperation.statut ?? 'Initiee'] }}
+        </span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-label">Type</span>
+        <span class="type-badge" [ngClass]="typeColors[detailRecuperation.typeRecuperation ?? 'DEPLACEMENT']">
+          {{ typeLabels[detailRecuperation.typeRecuperation ?? 'DEPLACEMENT'] }}
+        </span>
+      </div>
+
+      <!-- Gestionnaire -->
+      <div class="detail-row">
+        <span class="detail-label">Gestionnaire</span>
+        <span>{{ detailRecuperation.gestionnairePrenom }} {{ detailRecuperation.gestionnaireNom }}</span>
+      </div>
+
+      <!-- Correspondant réception -->
+      <div class="detail-row" *ngIf="detailRecuperation.correspondantReceptionNom">
+        <span class="detail-label">Correspondant réception</span>
+        <span>{{ detailRecuperation.correspondantReceptionPrenom }} {{ detailRecuperation.correspondantReceptionNom }}</span>
+      </div>
+
+      <!-- Site destination -->
+      <div class="detail-row" *ngIf="detailRecuperation.siteDestinationNom">
+        <span class="detail-label">Site destination</span>
+        <span class="site-dest-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          {{ detailRecuperation.siteDestinationNom }}
+        </span>
+      </div>
+      <div class="detail-row"
+           *ngIf="!detailRecuperation.siteDestinationNom && detailRecuperation.typeRecuperation === 'DEPLACEMENT'">
+        <span class="detail-label">Site destination</span>
+        <span class="text-muted-cell">Non précisé</span>
+      </div>
+      <div class="detail-row"
+           *ngIf="detailRecuperation.typeRecuperation !== 'DEPLACEMENT'">
+        <span class="detail-label">Destination</span>
+        <span class="text-muted-cell italic-cell">Calculée automatiquement par matériel</span>
+      </div>
+
+      <!-- Dates -->
+      <div class="detail-row" *ngIf="detailRecuperation.dateRecuperation">
+        <span class="detail-label">Date récupération</span>
+        <span>{{ detailRecuperation.dateRecuperation | date:'dd/MM/yyyy' }}</span>
+      </div>
+      <div class="detail-row" *ngIf="detailRecuperation.dateReception">
+        <span class="detail-label">Date réception</span>
+        <span>{{ detailRecuperation.dateReception | date:'dd/MM/yyyy' }}</span>
+      </div>
+
+      <!-- Lignes matériels -->
+      <div class="lignes-detail">
+        <span class="detail-label">Matériels</span>
+        <div class="ligne-detail-card" *ngFor="let l of detailRecuperation.lignes; let i = index">
+          <div class="ldc-top">
+            <span class="ldc-num">M{{ i + 1 }}</span>
+            <span class="ldc-seriel">{{ l.serielId }}</span>
+            <span class="ldc-modele" *ngIf="l.modeleNom">{{ l.modeleNom }}</span>
+            <span class="ldc-type" *ngIf="l.typeNom">{{ l.typeNom }}</span>
+          </div>
+          <div class="ldc-meta">
+            <!-- Site source -->
+            <span class="source-badge source-site" *ngIf="l.siteSourceNom">
+              🏢 {{ l.siteSourceNom }}
+            </span>
+            <!-- Propriétaire -->
+            <span class="proprietaire-badge" *ngIf="l.proprietaireNom">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              {{ l.proprietairePrenom }} {{ l.proprietaireNom }}
+            </span>
+            <span class="text-muted-cell" *ngIf="!l.proprietaireNom">Sans propriétaire</span>
+          </div>
+        </div>
+
+        <!-- Aucun matériel -->
+        <div class="empty-lignes" *ngIf="!detailRecuperation.lignes.length">
+          <span class="text-muted-cell">Aucun matériel renseigné</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="drawer-actions" *ngIf="canAnnuler(detailRecuperation)">
+        <button class="btn-drawer-delete" (click)="openAnnulFromDrawer(detailRecuperation)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+          Annuler la récupération
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

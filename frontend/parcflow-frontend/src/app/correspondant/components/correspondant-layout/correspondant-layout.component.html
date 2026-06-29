@@ -1,0 +1,200 @@
+<!-- correspondant-layout.component.html -->
+<div class="admin-wrapper">
+
+  <aside class="sidebar" [class.collapsed]="sidebarCollapsed">
+    <div class="sidebar-logo">
+      <span class="logo-text" *ngIf="!sidebarCollapsed">ParcFlow</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <span class="nav-section-label" *ngIf="!sidebarCollapsed">NAVIGATION</span>
+
+        <a class="nav-item" [routerLink]="['/correspondant/stats']" routerLinkActive="active">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
+              <rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!sidebarCollapsed">Tableau de bord</span>
+        </a>
+
+        <a class="nav-item" [routerLink]="['/correspondant/commandes-preparer']" routerLinkActive="active">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!sidebarCollapsed">Commandes à préparer</span>
+        </a>
+
+        <a class="nav-item" [routerLink]="['/correspondant/commandes-recevoir']" routerLinkActive="active">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <path d="M16 10a4 4 0 01-8 0"/>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!sidebarCollapsed">Commandes à recevoir</span>
+        </a>
+
+        <a class="nav-item" [routerLink]="['/correspondant/materiels']" routerLinkActive="active">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!sidebarCollapsed">Gestion matériels</span>
+        </a>
+
+        <a class="nav-item" [routerLink]="['/correspondant/recuperations-preparer']" routerLinkActive="active">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!sidebarCollapsed">recuperations à préparer</span>
+        </a>
+
+
+        <a class="nav-item" [routerLink]="['/correspondant/recuperations-recevoir']" routerLinkActive="active">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!sidebarCollapsed">recuperations à recevoir</span>
+        </a>
+
+      </div>
+    </nav>
+
+    <div class="sidebar-footer" *ngIf="!sidebarCollapsed">
+      <span class="version-badge">v1.0.0</span>
+      <span class="footer-text">ParcFlow</span>
+    </div>
+
+    <button class="sidebar-toggle" (click)="toggleSidebar()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path *ngIf="!sidebarCollapsed" d="M15 18l-6-6 6-6"/>
+        <path *ngIf="sidebarCollapsed"  d="M9 18l6-6-6-6"/>
+      </svg>
+    </button>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left"></div>
+      <div class="topbar-right">
+        <div class="profile-wrapper" (click)="toggleProfileMenu()" #profileRef>
+          <div class="profile-avatar">
+            <span>{{ currentUser?.prenom?.charAt(0) }}{{ currentUser?.nom?.charAt(0) }}</span>
+          </div>
+          <div class="profile-info">
+            <span class="profile-name">{{ currentUser?.prenom }} {{ currentUser?.nom }}</span>
+            <span class="profile-role">Correspondant</span>
+          </div>
+          <svg class="profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               [class.rotated]="profileMenuOpen">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+
+          <div class="profile-dropdown" *ngIf="profileMenuOpen" (click)="$event.stopPropagation()">
+            <div class="dropdown-header">
+              <div class="dropdown-avatar">
+                <span>{{ currentUser?.prenom?.charAt(0) }}{{ currentUser?.nom?.charAt(0) }}</span>
+              </div>
+              <div class="dropdown-user-info">
+                <strong>{{ currentUser?.prenom }} {{ currentUser?.nom }}</strong>
+                <span>{{ currentUser?.email }}</span>
+                <span class="dropdown-role-badge">Correspondant</span>
+              </div>
+            </div>
+            <div class="dropdown-divider"></div>
+              <button class="dropdown-item" (click)="openProfile()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                Mon profil
+              </button>
+            <button class="dropdown-item logout-item" (click)="logout()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              Déconnexion
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+  <!-- MODAL PROFIL -->
+  <div class="profile-modal-overlay" *ngIf="profileModalOpen" (click)="closeProfile()">
+    <div class="profile-modal" (click)="$event.stopPropagation()">
+      
+      <div class="pmodal-header">
+        <div class="pmodal-avatar">
+          <span>{{ currentUser?.prenom?.charAt(0) }}{{ currentUser?.nom?.charAt(0) }}</span>
+        </div>
+        <div class="pmodal-title">
+          <h2>{{ currentUser?.prenom }} {{ currentUser?.nom }}</h2>
+          <span class="pmodal-role-badge">{{ currentUser?.role }}</span>
+        </div>
+        <button class="pmodal-close" (click)="closeProfile()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="pmodal-body">
+        <div class="pmodal-section-label">Informations générales</div>
+        <div class="pmodal-fields">
+          <div class="pmodal-field">
+            <span class="field-label">Prénom</span>
+            <span class="field-value">{{ currentUser?.prenom }}</span>
+          </div>
+          <div class="pmodal-field">
+            <span class="field-label">Nom</span>
+            <span class="field-value">{{ currentUser?.nom }}</span>
+          </div>
+          <div class="pmodal-field">
+            <span class="field-label">Email</span>
+            <span class="field-value">{{ currentUser?.email }}</span>
+          </div>
+          <div class="pmodal-field">
+            <span class="field-label">Rôle</span>
+            <span class="field-value">{{ currentUser?.role }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pmodal-footer">
+        <button class="pmodal-logout-btn" (click)="logout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Déconnexion
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

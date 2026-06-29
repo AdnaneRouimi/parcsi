@@ -1,0 +1,325 @@
+<!-- src/app/gestionnaire/components/gestionnaire-stats/gestionnaire-stats.component.html -->
+
+<div class="gstats-page">
+
+  
+
+  <ng-container *ngIf="!loading">
+
+    <!-- ══ TABS ══════════════════════════════════════════════════ -->
+    <div class="tab-bar">
+      <button class="tab-btn" [class.active]="activeTab === 'tickets'"
+              (click)="selectTab('tickets')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+        </svg>
+        Statistiques Tickets
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'commandes'"
+              (click)="selectTab('commandes')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 01-8 0"/>
+        </svg>
+        Statistiques Commandes
+      </button>
+    </div>
+
+    <!-- ══ PANEL TICKETS ═════════════════════════════════════════ -->
+    <section class="panel" *ngIf="activeTab === 'tickets'">
+
+      <!-- KPI row -->
+      <div class="kpi-row">
+        <div class="kpi-card kpi-gold">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+            </svg>
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-label">Total acceptés</span>
+            <span class="kpi-value">{{ ticketKpi.total }}</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-purple">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-label">En cours</span>
+            <span class="kpi-value">{{ ticketKpi.enCours }}</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-label">Traités</span>
+            <span class="kpi-value">{{ ticketKpi.traite }}</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-label">Refusés</span>
+            <span class="kpi-value">{{ ticketKpi.refuse }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+
+        <!-- Donut + barres statuts -->
+        <div class="dash-card">
+          <div class="card-header">
+            <h3>Répartition par statut</h3>
+            <span class="card-badge">{{ ticketDonutTotal }} tickets</span>
+          </div>
+          <div class="chart-body-split">
+            <div class="statut-bars">
+              <div class="sbar-item" *ngFor="let s of ticketsByStatut">
+                <div class="sbar-label-row">
+                  <span class="sbar-dot" [style.background]="s.dot"></span>
+                  <span class="sbar-label">{{ s.label }}</span>
+                  <span class="sbar-count">{{ s.count }}</span>
+                </div>
+                <div class="sbar-track">
+                  <div class="sbar-fill"
+                       [style.background]="s.dot"
+                       [style.width]="ticketDonutTotal ? (s.count / ticketDonutTotal * 100) + '%' : '0%'">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="donut-wrap">
+              <svg viewBox="0 0 120 120" class="donut-svg">
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#ede9fe" stroke-width="18"/>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#a78bfa" stroke-width="18"
+                        [attr.stroke-dasharray]="ticketDonutDash(0)"
+                        stroke-dashoffset="0" stroke-linecap="round"/>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#22c55e" stroke-width="18"
+                        [attr.stroke-dasharray]="ticketDonutDash(1)"
+                        [attr.stroke-dashoffset]="ticketDonutOffset(1)" stroke-linecap="round"/>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#ef4444" stroke-width="18"
+                        [attr.stroke-dasharray]="ticketDonutDash(2)"
+                        [attr.stroke-dashoffset]="ticketDonutOffset(2)" stroke-linecap="round"/>
+                <text x="60" y="55" text-anchor="middle" font-size="18" font-weight="700" fill="#1e1b4b">{{ ticketDonutTotal }}</text>
+                <text x="60" y="72" text-anchor="middle" font-size="9" fill="#7c6fa0">tickets</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barres priorité -->
+        <div class="dash-card">
+          <div class="card-header">
+            <h3>Par priorité</h3>
+          </div>
+          <div class="prio-bars">
+            <div class="prio-row" *ngFor="let p of ticketsByPriorite">
+              <div class="prio-header">
+                <span class="prio-label">{{ p.label }}</span>
+                <span class="prio-count">{{ p.count }}</span>
+              </div>
+              <div class="prio-track">
+                <div class="prio-fill"
+                     [style.background]="p.color"
+                     [style.width]="maxPriorite ? (p.count / maxPriorite * 100) + '%' : '0%'">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Derniers tickets -->
+        <div class="dash-card recent-card">
+          <div class="card-header">
+            <h3>Derniers tickets</h3>
+            <a class="card-link" [routerLink]="['/gestionnaire/tickets']">Voir tout →</a>
+          </div>
+          <div class="recent-list">
+            <div class="recent-row" *ngFor="let t of recentTickets; trackBy: trackById">
+              <div class="recent-num">{{ t.numeroTicket }}</div>
+              <div class="recent-titre">{{ t.titre }}</div>
+              <span class="statut-badge" [ngClass]="statutColors[t.statut ?? 'ouvert']">
+                {{ statutLabels[t.statut ?? 'ouvert'] }}
+              </span>
+            </div>
+            <div *ngIf="!recentTickets.length" class="empty-msg">Aucun ticket</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ══ PANEL COMMANDES ═══════════════════════════════════════ -->
+    <section class="panel" *ngIf="activeTab === 'commandes'">
+
+      <!-- KPI row -->
+      <div class="kpi-row">
+        <div class="kpi-card kpi-gold">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+              <line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/>
+            </svg>
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-label">Total créées</span>
+            <span class="kpi-value">{{ commandeKpi.total }}</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-slate">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-label">Commandées</span>
+            <span class="kpi-value">{{ commandeKpi.commandee }}</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-purple">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-label">En cours</span>
+            <span class="kpi-value">{{ commandeKpi.enCours }}</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-label">Livrées</span>
+            <span class="kpi-value">{{ commandeKpi.livree }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+
+        <!-- Donut + barres statuts commandes -->
+        <div class="dash-card">
+          <div class="card-header">
+            <h3>Répartition par statut</h3>
+            <span class="card-badge">{{ commandeTotal }} commandes</span>
+          </div>
+          <div class="chart-body-split">
+            <div class="statut-bars">
+              <div class="sbar-item" *ngFor="let s of commandesByStatut">
+                <div class="sbar-label-row">
+                  <span class="sbar-dot" [style.background]="s.dot"></span>
+                  <span class="sbar-label">{{ s.label }}</span>
+                  <span class="sbar-count">{{ s.count }}</span>
+                </div>
+                <div class="sbar-track">
+                  <div class="sbar-fill"
+                       [style.background]="s.dot"
+                       [style.width]="commandeTotal ? (s.count / commandeTotal * 100) + '%' : '0%'">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="donut-wrap">
+              <svg viewBox="0 0 120 120" class="donut-svg">
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#ede9fe" stroke-width="18"/>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#94a3b8" stroke-width="18"
+                        [attr.stroke-dasharray]="commandeDonutDash(0)"
+                        stroke-dashoffset="0" stroke-linecap="round"/>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#a78bfa" stroke-width="18"
+                        [attr.stroke-dasharray]="commandeDonutDash(1)"
+                        [attr.stroke-dashoffset]="commandeDonutOffset(1)" stroke-linecap="round"/>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#22c55e" stroke-width="18"
+                        [attr.stroke-dasharray]="commandeDonutDash(2)"
+                        [attr.stroke-dashoffset]="commandeDonutOffset(2)" stroke-linecap="round"/>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#ef4444" stroke-width="18"
+                        [attr.stroke-dasharray]="commandeDonutDash(3)"
+                        [attr.stroke-dashoffset]="commandeDonutOffset(3)" stroke-linecap="round"/>
+                <text x="60" y="55" text-anchor="middle" font-size="18" font-weight="700" fill="#1e1b4b">{{ commandeTotal }}</text>
+                <text x="60" y="72" text-anchor="middle" font-size="9" fill="#7c6fa0">total</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Taux de livraison -->
+        <div class="dash-card">
+          <div class="card-header"><h3>Taux de livraison</h3></div>
+          <div class="rate-wrap">
+            <div class="rate-gauge">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#ede9fe" stroke-width="12"/>
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="12"
+                        stroke-linecap="round"
+                        [attr.stroke-dasharray]="commandeTotal ? (commandeKpi.livree / commandeTotal * 251.2) + ' 251.2' : '0 251.2'"
+                        stroke-dashoffset="62.8"
+                        transform="rotate(-90 50 50)"/>
+                <text x="50" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="#1e1b4b">{{ taux }}%</text>
+                <text x="50" y="62" text-anchor="middle" font-size="8" fill="#9490b8">livrées</text>
+              </svg>
+            </div>
+            <div class="rate-rows">
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#22c55e"></span>
+                <span>Livrées</span><strong>{{ commandeKpi.livree }}</strong>
+              </div>
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#a78bfa"></span>
+                <span>En cours</span><strong>{{ commandeKpi.enCours }}</strong>
+              </div>
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#ef4444"></span>
+                <span>Annulées</span><strong>{{ commandeKpi.annulee }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dernières commandes -->
+        <div class="dash-card recent-card">
+          <div class="card-header">
+            <h3>Dernières commandes</h3>
+            <a class="card-link" [routerLink]="['/gestionnaire/commandes']">Voir tout →</a>
+          </div>
+          <div class="recent-list">
+            <div class="recent-row" *ngFor="let c of recentCommandes; trackBy: trackById">
+              <div class="recent-num">{{ c.numeroCommande }}</div>
+              <div class="recent-titre">{{ c.ticketTitre }}</div>
+              <span class="cstatut-badge" [ngClass]="commandeStatutColors[c.statut ?? 'Commandee']">
+                {{ commandeStatutLabels[c.statut ?? 'Commandee'] }}
+              </span>
+            </div>
+            <div *ngIf="!recentCommandes.length" class="empty-msg">Aucune commande</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </ng-container>
+</div>

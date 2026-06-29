@@ -1,0 +1,394 @@
+// src/app/correspondant-site/components/correspondant-stats/correspondant-stats.component.scss
+
+// ── Variables locales ─────────────────────────────────────────
+$purple:      #7c3aed;
+$purple-soft: #ede9fe;
+$gold:        #C9952A;
+$green:       #22c55e;
+$amber:       #f59e0b;
+$red:         #ef4444;
+$blue:        #2563eb;
+$slate:       #94a3b8;
+$orange:      #f97316;
+
+// ══ STAT TABS ════════════════════════════════════════════════
+
+.stat-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid #e5e7eb;
+  margin-bottom: 2rem;
+}
+
+.stat-tab {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  padding: 10px 24px 12px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+
+  .stat-tab-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #9ca3af;
+    transition: color .15s;
+  }
+
+  &:hover .stat-tab-title { color: #6b7280; }
+
+  &.active {
+    border-bottom-color: $purple;
+    .stat-tab-title { color: $purple; }
+  }
+}
+
+// ══ PANEL HEADER ═════════════════════════════════════════════
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.panel-link {
+  font-size: 13px;
+  color: $purple;
+  text-decoration: none;
+  font-weight: 500;
+  opacity: .8;
+  transition: opacity .15s;
+  &:hover { opacity: 1; }
+}
+
+// ══ SKELETON ═════════════════════════════════════════════════
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+.skeleton-card {
+  height: 80px;
+  background: #f3f4f6;
+  border-radius: 12px;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .5; }
+}
+
+// ══ KPI GRID ═════════════════════════════════════════════════
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #f0f0f5;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+}
+
+.kpi-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  svg { width: 20px; height: 20px; stroke-width: 1.8; }
+}
+
+.kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kpi-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: .04em; }
+.kpi-value { font-size: 24px; font-weight: 700; color: #1e1b4b; line-height: 1; }
+
+// Couleurs KPI icons
+.kpi-gold   .kpi-icon { background: #fef3c7; svg { stroke: $gold; } }
+.kpi-green  .kpi-icon { background: #dcfce7; svg { stroke: $green; } }
+.kpi-amber  .kpi-icon { background: #fef9c3; svg { stroke: $amber; } }
+.kpi-red    .kpi-icon { background: #fee2e2; svg { stroke: $red; } }
+.kpi-purple .kpi-icon { background: #ede9fe; svg { stroke: $purple; } }
+.kpi-blue   .kpi-icon { background: #dbeafe; svg { stroke: $blue; } }
+.kpi-slate  .kpi-icon { background: #f1f5f9; svg { stroke: $slate; } }
+.kpi-orange .kpi-icon { background: #ffedd5; svg { stroke: $orange; } }
+
+// ══ DASH CARDS ═══════════════════════════════════════════════
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 1.5rem;
+}
+.charts-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.dash-card {
+  background: #fff;
+  border: 1px solid #f0f0f5;
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 6px rgba(0,0,0,.04);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+  }
+}
+
+.card-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+// ══ STATUT LIST ══════════════════════════════════════════════
+
+.statut-list { display: flex; flex-direction: column; gap: 10px; }
+.statut-item { display: flex; flex-direction: column; gap: 4px; }
+
+.statut-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.statut-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.statut-label { font-size: 13px; color: #374151; flex: 1; }
+.statut-count { font-size: 13px; font-weight: 600; color: #1e1b4b; }
+
+.statut-bar-track {
+  height: 5px;
+  background: #f3f4f6;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.statut-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width .4s ease;
+
+  &.bar-green  { background: $green; }
+  &.bar-amber  { background: $amber; }
+  &.bar-red    { background: $red; }
+  &.bar-slate  { background: $slate; }
+  &.bar-purple { background: #a78bfa; }
+  &.bar-blue   { background: $blue; }
+  &.bar-orange { background: $orange; }
+}
+
+// Dots colorés (utilisés via [ngClass] ou inline)
+.dot-green       { background: $green; }
+.dot-amber       { background: $amber; }
+.dot-red         { background: $red; }
+.dot-slate       { background: $slate; }
+.dot-purple      { background: $purple; }
+.dot-purple-soft { background: #a78bfa; }
+.dot-blue        { background: $blue; }
+.dot-orange      { background: $orange; }
+
+// ══ DONUT ════════════════════════════════════════════════════
+
+.donut-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.donut-svg { width: 120px; height: 120px; }
+
+// ══ RATE DISPLAY ═════════════════════════════════════════════
+
+.rate-display {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.rate-circle { width: 110px; height: 110px; flex-shrink: 0; }
+.rate-detail { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.rate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+
+  strong { margin-left: auto; font-weight: 700; color: #111827; }
+}
+.rate-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+// ══ RECENT TABLE ═════════════════════════════════════════════
+
+.recent-card { grid-column: 1 / -1; }
+
+.recent-table { display: flex; flex-direction: column; }
+
+.rt-header {
+  display: grid;
+  grid-template-columns: 1fr 160px 100px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 11px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.rt-row {
+  display: grid;
+  grid-template-columns: 1fr 160px 100px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f9fafb;
+  &:last-child { border-bottom: none; }
+}
+
+.rt-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rt-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: $purple-soft;
+  color: $purple;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  // Variantes avatar par module
+  &.mat-avatar { background: #ede9fe; color: $purple; }
+  &.cmd-avatar { background: #dbeafe; color: $blue; font-size: 16px; font-weight: 800; }
+}
+.rt-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  strong { font-size: 13px; color: #111827; font-weight: 600; }
+  span   { font-size: 11px; color: #9ca3af; }
+}
+.rt-role { font-size: 12px; color: #6b7280; }
+
+.rt-statut {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 20px;
+  display: inline-block;
+  width: fit-content;
+}
+
+// ── Statuts matériels ──
+.s-fonctionnel  { background: #dcfce7; color: #15803d; }
+.s-maintenance  { background: #fef9c3; color: #a16207; }
+.s-reforme      { background: #f1f5f9; color: #475569; }
+
+// ── Statuts commandes ──
+.s-commandee  { background: #f1f5f9; color: #475569; }
+.s-encours    { background: #ede9fe; color: #6d28d9; }
+.s-aexpedier  { background: #fef9c3; color: #a16207; }
+.s-expedier   { background: #dbeafe; color: #1d4ed8; }
+.s-livree     { background: #dcfce7; color: #15803d; }
+.s-annulee    { background: #fee2e2; color: #dc2626; }
+
+// ── Statuts récupérations ──
+.s-initiee      { background: #f1f5f9; color: #475569; }
+.s-receptionnee { background: #dcfce7; color: #15803d; }
+
+// ══ SPLIT BAR ════════════════════════════════════════════════
+
+.split-bar-wrapper { }
+
+.split-bar {
+  display: flex;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  background: #f3f4f6;
+}
+
+.split-fill {
+  height: 100%;
+  transition: width .4s ease;
+
+  // Récupérations
+  &.split-deplacement { background: $orange; }
+  &.split-retour      { background: $blue; }
+
+  // Stocks (compatibilité admin si SCSS partagé)
+  &.split-sites  { background: $purple; }
+  &.split-fourns { background: $blue; }
+}
+
+.split-legend {
+  display: flex;
+  gap: 20px;
+}
+
+.split-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.split-dot {
+  width: 10px; height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+
+  &.dot-orange { background: $orange; }
+  &.dot-blue   { background: $blue; }
+  &.dot-purple { background: $purple; }
+}
+
+// ══ EMPTY STATE ══════════════════════════════════════════════
+
+.empty-state {
+  text-align: center;
+  padding: 20px 0;
+  font-size: 13px;
+  color: #d1d5db;
+}

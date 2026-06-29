@@ -1,0 +1,240 @@
+// features/auth/login/login.component.scss
+@use 'sass:color';
+
+$purple:      #7c3aed;
+$purple-dark: #5b21b6;
+$purple-glow: rgba(124, 58, 237, 0.3);
+$error:       #ef4444;
+$text-main:   #1e1b4b;
+$text-muted:  #6b7280;
+$border:      #e5e7eb;
+
+// ── Wrapper fond ──────────────────────────────────────────
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+
+  // Image de fond — placée dans public/bank-bg.jpeg
+  background-image: url('/bank-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  // Overlay sombre + flou
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 10, 40, 0.6);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+}
+
+// ── Card blanche ──────────────────────────────────────────
+.login-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 2.8rem 2.5rem 2rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+// ── En-tête ───────────────────────────────────────────────
+.form-header {
+  text-align: center;
+  margin-bottom: 2rem;
+
+  h2 {
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: $text-main;
+    margin: 0 0 0.4rem;
+    letter-spacing: -0.03em;
+  }
+
+  p {
+    font-size: 0.87rem;
+    color: $text-muted;
+    margin: 0;
+  }
+}
+
+// ── Formulaire ────────────────────────────────────────────
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.3rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: $text-main;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+}
+
+.input-wrapper {
+  position: relative;
+
+  .input-icon {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    color: $text-muted;
+    font-size: 0.9rem;
+    pointer-events: none;
+    transition: color 0.2s;
+  }
+
+  input.p-inputtext {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.6rem !important;
+    background: #f9fafb !important;
+    border: 1.5px solid $border !important;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    color: $text-main !important;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+
+    &::placeholder { color: #9ca3af !important; }
+
+    &:focus {
+      border-color: $purple !important;
+      box-shadow: 0 0 0 3px $purple-glow !important;
+      background: #ffffff !important;
+      outline: none;
+    }
+  }
+
+  ::ng-deep .p-password {
+    width: 100%;
+
+    input {
+      width: 100%;
+      padding: 0.75rem 2.6rem 0.75rem 2.6rem !important;
+      background: #f9fafb !important;
+      border: 1.5px solid $border !important;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      color: $text-main !important;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-sizing: border-box;
+
+      &::placeholder { color: #9ca3af !important; }
+
+      &:focus {
+        border-color: $purple !important;
+        box-shadow: 0 0 0 3px $purple-glow !important;
+        background: #ffffff !important;
+        outline: none;
+      }
+    }
+
+    .p-password-toggle-icon {
+      color: $text-muted !important;
+      &:hover { color: $purple !important; }
+    }
+  }
+
+  &:focus-within .input-icon { color: $purple; }
+}
+
+// Erreur
+.error-msg {
+  color: $error;
+  font-size: 0.78rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  .pi { font-size: 0.75rem; }
+}
+
+.field-error label { color: $error; }
+
+// ── Bouton purple ─────────────────────────────────────────
+.login-btn {
+  width: 100%;
+  padding: 0.85rem;
+  background: $purple;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+  margin-top: 0.4rem;
+
+  &:hover:not(:disabled) {
+    background: color.adjust($purple, $lightness: -8%);
+    box-shadow: 0 4px 24px $purple-glow;
+    transform: translateY(-1px);
+  }
+
+  &:active:not(:disabled) { transform: translateY(0); }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  ::ng-deep .btn-spinner .p-progress-spinner-circle {
+    stroke: white !important;
+  }
+}
+
+// ── Copyright ─────────────────────────────────────────────
+.copyright {
+  text-align: center;
+  margin-top: 1.8rem;
+  font-size: 0.75rem;
+  color: $text-muted;
+}
+
+// ── Erreur serveur (401, 403, etc.) ───────────────────────
+.server-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #fef2f2;
+  border: 1.5px solid #fecaca;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  color: #dc2626;
+  font-size: 0.85rem;
+  font-weight: 500;
+  animation: shake 0.3s ease;
+
+  .pi {
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25%       { transform: translateX(-6px); }
+  75%       { transform: translateX(6px); }
+}

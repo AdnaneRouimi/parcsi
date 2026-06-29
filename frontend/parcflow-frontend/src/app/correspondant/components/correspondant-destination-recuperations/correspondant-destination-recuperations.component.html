@@ -1,0 +1,407 @@
+<!-- src/app/correspondant-site/components/correspondant-destination-recuperations/correspondant-destination-recuperations.component.html -->
+
+<div class="page-recuperations-dest">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <div class="site-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        {{ siteNom }}
+      </div>
+      <h1 class="page-title">Récupérations à réceptionner</h1>
+      <p class="page-subtitle">Matériels en transit vers votre site — confirmez leur arrivée.</p>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-chip stat-enroute">
+        <span class="stat-dot"></span>
+        <span class="stat-val">{{ stats.enRoute }}</span>
+        <span class="stat-lbl">En route</span>
+      </div>
+      <div class="stat-chip stat-areceptionner">
+        <span class="stat-dot"></span>
+        <span class="stat-val">{{ stats.aReceptionner }}</span>
+        <span class="stat-lbl">À réceptionner</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TOOLBAR ══════════════════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <span class="filter-label">Statut :</span>
+    <div class="role-filters">
+      <button class="rf-btn" [class.active]="filterStatut === ''"             (click)="onFilterStatut('')">Tous</button>
+      <button class="rf-btn" [class.active]="filterStatut === 'En_cours'"     (click)="onFilterStatut('En_cours')">
+        <span class="dot dot-encours"></span>En cours
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'A_expedier'"   (click)="onFilterStatut('A_expedier')">
+        <span class="dot dot-aexpedier"></span>À expédier
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Expedier'"     (click)="onFilterStatut('Expedier')">
+        <span class="dot dot-expedier"></span>Expédiée
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Receptionnee'" (click)="onFilterStatut('Receptionnee')">
+        <span class="dot dot-receptionnee"></span>Réceptionnée
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Annulee'"      (click)="onFilterStatut('Annulee')">
+        <span class="dot dot-annulee"></span>Annulée
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ TABLE CARD ════════════════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <!-- Skeleton -->
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>N° Récupération</th>
+          <th>Statut</th>
+          <th>Type</th>
+          <th>Date</th>
+          <th>Matériels</th>
+          <th>Site source</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of recuperations; trackBy: trackByRec" class="data-row"
+            [class.row-expedier]="r.statut === 'Expedier'">
+
+          <td class="td-num">
+            <div class="num-wrap">
+              <span class="expedier-dot" *ngIf="r.statut === 'Expedier'" title="En transit — à réceptionner"></span>
+              {{ r.numeroRecuperation }}
+            </div>
+          </td>
+
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[r.statut ?? 'Initiee']">
+              <span class="badge-dot"></span>
+              {{ statutLabels[r.statut ?? 'Initiee'] }}
+            </span>
+          </td>
+
+          <td>
+            <span class="type-badge"
+                  [class.type-deplacement]="r.typeRecuperation === 'DEPLACEMENT'"
+                  [class.type-retour]="r.typeRecuperation === 'RETOUR_STOCK'">
+              {{ typeLabels[r.typeRecuperation ?? 'DEPLACEMENT'] }}
+            </span>
+          </td>
+
+          <td class="td-date">{{ r.dateRecuperation | date:'dd/MM/yyyy' }}</td>
+
+          <td class="td-lignes">
+            <div class="lignes-pills">
+              <span class="ligne-pill" *ngFor="let l of r.lignes">
+                <strong>{{ l.serielId }}</strong>
+                <span *ngIf="l.modeleNom" class="pill-modele">{{ l.modeleNom }}</span>
+              </span>
+            </div>
+          </td>
+
+          <td class="td-source">
+            <span class="source-site-badge" *ngIf="r.lignes[0]?.siteSourceNom; else noSource">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {{ r.lignes[0]?.siteSourceNom }}
+            </span>
+            <ng-template #noSource>
+              <span class="td-empty">—</span>
+            </ng-template>
+          </td>
+
+          <td class="td-actions">
+            <div class="actions-group">
+
+              <!-- Bouton détail : toujours visible -->
+              <button class="action-btn view-btn" title="Voir le détail" (click)="openDetail(r)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+
+              <!-- Bouton d'action selon statut -->
+              <ng-container [ngSwitch]="r.statut">
+
+                <!-- Expedier → bouton "Réceptionner" -->
+                <button *ngSwitchCase="'Expedier'"
+                        class="action-btn receive-btn"
+                        title="Confirmer la réception"
+                        [disabled]="receptionLoading[r.id!]"
+                        (click)="openReceptionConfirm(r)">
+                  <span class="spinner-sm" *ngIf="receptionLoading[r.id!]"></span>
+                  <svg *ngIf="!receptionLoading[r.id!]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </button>
+
+                <!-- Receptionnee → indicateur succès -->
+                <span *ngSwitchCase="'Receptionnee'"
+                      class="action-btn done-indicator"
+                      title="Réceptionné">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                  </svg>
+                </span>
+
+                <!-- Autres → rien -->
+                <ng-container *ngSwitchDefault></ng-container>
+
+              </ng-container>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="!recuperations.length && !tableLoading">
+          <td colspan="7" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polyline points="17 1 21 5 17 9"/>
+              <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+              <polyline points="7 23 3 19 7 15"/>
+              <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+            </svg>
+            <span>Aucune récupération en attente</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button class="pg-btn" [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="pg-num" *ngFor="let p of pages" [class.active]="p === currentPage" (click)="goToPage(p)">{{ p + 1 }}</button>
+      <button class="pg-btn" [disabled]="currentPage >= totalPages - 1" (click)="goToPage(currentPage + 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <span class="pg-info">{{ currentPage * pageSize + 1 }}–{{ pageEnd }} / {{ totalElements }}</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     MODAL CONFIRMATION "CONFIRMER RÉCEPTION"
+══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="receptionTarget" (click)="closeReceptionConfirm()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <div class="modal-confirm">
+
+      <div class="confirm-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+
+      <h3>Confirmer la réception ?</h3>
+      <p>Récupération <strong>{{ receptionTarget.numeroRecuperation }}</strong></p>
+
+      <!-- Matériels attendus -->
+      <div class="confirm-lignes">
+        <span class="confirm-lignes-label">Matériels attendus :</span>
+        <div class="confirm-ligne" *ngFor="let l of receptionTarget.lignes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+          <span class="serial-mono">{{ l.serielId }}</span>
+          <span class="confirm-type" *ngIf="l.modeleNom">{{ l.modeleNom }}</span>
+        </div>
+      </div>
+
+
+      <p class="confirm-note">
+        La récupération passera au statut <strong>Réceptionnée</strong>.
+        Les matériels seront intégrés au parc de votre site.
+      </p>
+
+      <div class="confirm-actions">
+        <button class="btn-cancel" (click)="closeReceptionConfirm()">Annuler</button>
+        <button class="btn-receive"
+                [disabled]="receptionLoading[receptionTarget.id!]"
+                (click)="confirmerReception()">
+          <span *ngIf="!receptionLoading[receptionTarget.id!]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Confirmer la réception
+          </span>
+          <span class="spinner" *ngIf="receptionLoading[receptionTarget.id!]"></span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ DRAWER DÉTAIL ════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="detailRecuperation" (click)="closeDetail()">
+  <div class="drawer" (click)="$event.stopPropagation()">
+
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-num">{{ detailRecuperation.numeroRecuperation }}</span>
+        <span class="drawer-type-badge"
+              [class.type-deplacement]="detailRecuperation.typeRecuperation === 'DEPLACEMENT'"
+              [class.type-retour]="detailRecuperation.typeRecuperation === 'RETOUR_STOCK'">
+          {{ typeLabels[detailRecuperation.typeRecuperation ?? 'DEPLACEMENT'] }}
+        </span>
+      </div>
+      <button class="modal-close" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+
+      <!-- Statut -->
+      <div class="detail-row">
+        <span class="detail-label">Statut</span>
+        <span class="statut-badge" [ngClass]="statutColors[detailRecuperation.statut ?? 'Initiee']">
+          <span class="badge-dot"></span>
+          {{ statutLabels[detailRecuperation.statut ?? 'Initiee'] }}
+        </span>
+      </div>
+
+      <!-- Gestionnaire -->
+      <div class="detail-row">
+        <span class="detail-label">Gestionnaire de parc</span>
+        <span>{{ detailRecuperation.gestionnairePrenom }} {{ detailRecuperation.gestionnaireNom }}</span>
+      </div>
+
+      <!-- Date -->
+      <div class="detail-row">
+        <span class="detail-label">Date de récupération</span>
+        <span>{{ detailRecuperation.dateRecuperation | date:'dd MMMM yyyy' }}</span>
+      </div>
+
+      <!-- Date de réception si disponible -->
+      <div class="detail-row" *ngIf="detailRecuperation.dateReception">
+        <span class="detail-label">Date de réception</span>
+        <span>{{ detailRecuperation.dateReception | date:'dd MMMM yyyy' }}</span>
+      </div>
+
+      <!-- Correspondant réception si disponible -->
+      <div class="detail-row" *ngIf="detailRecuperation.correspondantReceptionNom">
+        <span class="detail-label">Réceptionné par</span>
+        <span>{{ detailRecuperation.correspondantReceptionPrenom }} {{ detailRecuperation.correspondantReceptionNom }}</span>
+      </div>
+
+      <!-- Lignes / matériels -->
+      <div class="lignes-detail">
+        <div class="lignes-detail-header">
+          <span class="detail-label">Matériels en transit</span>
+          <span class="lignes-count-badge">{{ detailRecuperation.lignes.length }} matériel(s)</span>
+        </div>
+
+        <div class="ligne-detail-card" *ngFor="let l of detailRecuperation.lignes; let i = index">
+          <div class="ldc-top">
+            <span class="ldc-num">M{{ i + 1 }}</span>
+            <span class="ldc-serial">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                <line x1="7" y1="7" x2="7.01" y2="7"/>
+              </svg>
+              {{ l.serielId }}
+            </span>
+            <span class="ldc-modele" *ngIf="l.modeleNom">{{ l.modeleNom }}</span>
+            <span class="ldc-type" *ngIf="l.typeNom">{{ l.typeNom }}</span>
+          </div>
+          <div class="ldc-meta" *ngIf="l.siteSourceNom">
+            <span class="source-badge source-site">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              Depuis : {{ l.siteSourceNom }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Pied du drawer selon statut ── -->
+      <ng-container [ngSwitch]="detailRecuperation.statut">
+
+        <!-- Expedier → bouton "Réceptionner" -->
+        <div *ngSwitchCase="'Expedier'" class="drawer-actions">
+          <button class="btn-drawer-receive"
+                  [disabled]="receptionLoading[detailRecuperation.id!]"
+                  (click)="openReceptionFromDrawer(detailRecuperation!)">
+            <span class="spinner-sm" *ngIf="receptionLoading[detailRecuperation.id!]"></span>
+            <ng-container *ngIf="!receptionLoading[detailRecuperation.id!]">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Confirmer la réception
+            </ng-container>
+            <ng-container *ngIf="receptionLoading[detailRecuperation.id!]">
+              Traitement en cours…
+            </ng-container>
+          </button>
+        </div>
+
+        <!-- En_cours ou A_expedier → bandeau informatif -->
+        <div *ngSwitchCase="'En_cours'" class="pending-transit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="3" width="15" height="13"/>
+            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+            <circle cx="5.5" cy="18.5" r="2.5"/>
+            <circle cx="18.5" cy="18.5" r="2.5"/>
+          </svg>
+          Récupération en cours de traitement par le site source.
+        </div>
+
+        <div *ngSwitchCase="'A_expedier'" class="pending-transit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="3" width="15" height="13"/>
+            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+            <circle cx="5.5" cy="18.5" r="2.5"/>
+            <circle cx="18.5" cy="18.5" r="2.5"/>
+          </svg>
+          En attente d'expédition depuis le site source.
+        </div>
+
+        <!-- Receptionnee → bandeau succès -->
+        <div *ngSwitchCase="'Receptionnee'" class="already-delivered">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          Matériel réceptionné le {{ detailRecuperation.dateReception | date:'dd/MM/yyyy' }}.
+        </div>
+
+        <!-- Annulee / autres → rien -->
+        <ng-container *ngSwitchDefault></ng-container>
+
+      </ng-container>
+
+    </div>
+  </div>
+</div>

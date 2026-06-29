@@ -1,0 +1,249 @@
+<!-- src/app/demandeur/components/stats/demandeur-stats.component.html -->
+
+<div class="stats-page">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Mes statistiques</h1>
+      <p class="page-subtitle">Vue d'ensemble de vos tickets soumis.</p>
+    </div>
+    <a class="header-link" [routerLink]="['/demandeur/tickets']">
+      Voir mes tickets →
+    </a>
+  </div>
+
+  <!-- ══ SKELETON ═════════════════════════════════════════════════ -->
+  <div class="skeleton-wrap" *ngIf="loading">
+    <div class="skeleton-grid">
+      <div class="sk-card" *ngFor="let i of [1,2,3,4]"></div>
+    </div>
+    <div class="skeleton-grid-2">
+      <div class="sk-card tall"></div>
+      <div class="sk-card tall"></div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- ══ KPI CARDS ══════════════════════════════════════════════ -->
+    <div class="kpi-grid">
+
+      <div class="kpi-card kpi-gold">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Total tickets</span>
+          <span class="kpi-value">{{ kpi.total }}</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-green">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Traités</span>
+          <span class="kpi-value">{{ kpi.traites }}</span>
+          <span class="kpi-sub">{{ pct(kpi.traites) }}% du total</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">En cours</span>
+          <span class="kpi-value">{{ kpi.enCours }}</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-red">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="15" y1="9" x2="9" y2="15"/>
+            <line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Refusés</span>
+          <span class="kpi-value">{{ kpi.refuses }}</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══ GRAPHES ═══════════════════════════════════════════════ -->
+    <div class="charts-grid">
+
+      <!-- Répartition par statut -->
+      <div class="dash-card">
+        <div class="card-header">
+          <h3>Répartition par statut</h3>
+          <span class="card-badge">{{ kpi.total }} tickets</span>
+        </div>
+
+        <div class="statut-list">
+          <div class="statut-item" *ngFor="let s of statutData; let i = index">
+            <div class="statut-label-row">
+              <span class="statut-dot" [style.background]="s.bgVar"></span>
+              <span class="statut-label">{{ s.label }}</span>
+              <span class="statut-pct">{{ pct(s.count) }}%</span>
+              <span class="statut-count">{{ s.count }}</span>
+            </div>
+            <div class="statut-bar-track">
+              <div class="statut-bar-fill"
+                   [style.width]="kpi.total ? (s.count / kpi.total * 100) + '%' : '0%'"
+                   [style.background]="s.bgVar">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Donut -->
+        <div class="donut-wrapper">
+          <svg viewBox="0 0 120 120" class="donut-svg">
+            <!-- piste de fond -->
+            <circle cx="60" cy="60" r="44" fill="none" stroke="#ede9fe" stroke-width="18"/>
+            <!-- segment ouverts -->
+            <circle cx="60" cy="60" r="44" fill="none"
+                    [attr.stroke]="statutData[0].bgVar" stroke-width="18"
+                    [attr.stroke-dasharray]="donutDash(0)"
+                    stroke-dashoffset="0" stroke-linecap="round"/>
+            <!-- segment acceptés -->
+            <circle cx="60" cy="60" r="44" fill="none"
+                    [attr.stroke]="statutData[1].bgVar" stroke-width="18"
+                    [attr.stroke-dasharray]="donutDash(1)"
+                    [attr.stroke-dashoffset]="donutOffset(1)" stroke-linecap="round"/>
+            <!-- segment en cours -->
+            <circle cx="60" cy="60" r="44" fill="none"
+                    [attr.stroke]="statutData[2].bgVar" stroke-width="18"
+                    [attr.stroke-dasharray]="donutDash(2)"
+                    [attr.stroke-dashoffset]="donutOffset(2)" stroke-linecap="round"/>
+            <!-- segment traités -->
+            <circle cx="60" cy="60" r="44" fill="none"
+                    [attr.stroke]="statutData[3].bgVar" stroke-width="18"
+                    [attr.stroke-dasharray]="donutDash(3)"
+                    [attr.stroke-dashoffset]="donutOffset(3)" stroke-linecap="round"/>
+            <!-- segment refusés -->
+            <circle cx="60" cy="60" r="44" fill="none"
+                    [attr.stroke]="statutData[4].bgVar" stroke-width="18"
+                    [attr.stroke-dasharray]="donutDash(4)"
+                    [attr.stroke-dashoffset]="donutOffset(4)" stroke-linecap="round"/>
+            <!-- texte central -->
+            <text x="60" y="55" text-anchor="middle" font-size="18" font-weight="700" fill="#1e1b4b">
+              {{ kpi.total }}
+            </text>
+            <text x="60" y="72" text-anchor="middle" font-size="9" fill="#7c6fa0">tickets</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Répartition par type + taux de traitement -->
+      <div class="right-col">
+
+        <!-- Type commandes / incidents -->
+        <div class="dash-card">
+          <div class="card-header"><h3>Commandes vs incidents</h3></div>
+          <div class="type-bars">
+            <div class="type-bar-item" *ngFor="let t of typeData">
+              <div class="type-bar-header">
+                <div class="type-bar-dot" [style.background]="t.color"></div>
+                <span class="type-bar-label">{{ t.label }}</span>
+                <span class="type-bar-count">{{ t.count }}</span>
+              </div>
+              <div class="type-bar-track">
+                <div class="type-bar-fill"
+                     [style.width]="maxType ? (t.count / maxType * 100) + '%' : '0%'"
+                     [style.background]="t.color">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Split bar commandes vs incidents -->
+          <div class="split-bar-wrap">
+            <div class="split-bar">
+              <div class="split-seg"
+                   [style.width]="kpi.total ? (kpi.commandes / kpi.total * 100) + '%' : '50%'"
+                   [style.background]="typeData[0].color">
+              </div>
+              <div class="split-seg"
+                   [style.width]="kpi.total ? (kpi.incidents / kpi.total * 100) + '%' : '50%'"
+                   [style.background]="typeData[1].color">
+              </div>
+            </div>
+            <div class="split-legend">
+              <span class="split-item">
+                <span class="split-dot" [style.background]="typeData[0].color"></span>
+                Commandes {{ pct(kpi.commandes) }}%
+              </span>
+              <span class="split-item">
+                <span class="split-dot" [style.background]="typeData[1].color"></span>
+                Incidents {{ pct(kpi.incidents) }}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Taux de traitement -->
+        <div class="dash-card rate-card">
+          <div class="card-header"><h3>Taux de traitement</h3></div>
+          <div class="rate-display">
+            <div class="rate-circle">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#ede9fe" stroke-width="12"/>
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="12"
+                        stroke-linecap="round"
+                        [attr.stroke-dasharray]="kpi.total ? (kpi.traites / kpi.total * 251.2) + ' 251.2' : '0 251.2'"
+                        stroke-dashoffset="62.8"
+                        transform="rotate(-90 50 50)"/>
+                <text x="50" y="46" text-anchor="middle" font-size="16" font-weight="800" fill="#1e1b4b">
+                  {{ pct(kpi.traites) }}%
+                </text>
+                <text x="50" y="62" text-anchor="middle" font-size="8" fill="#9490b8">traités</text>
+              </svg>
+            </div>
+            <div class="rate-rows">
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#22c55e"></span>
+                <span>Traités</span>
+                <strong>{{ kpi.traites }}</strong>
+              </div>
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#7c3aed"></span>
+                <span>En cours</span>
+                <strong>{{ kpi.enCours }}</strong>
+              </div>
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#f59e0b"></span>
+                <span>Ouverts</span>
+                <strong>{{ kpi.ouverts }}</strong>
+              </div>
+              <div class="rate-row">
+                <span class="rate-dot" style="background:#ef4444"></span>
+                <span>Refusés</span>
+                <strong>{{ kpi.refuses }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    
+
+  </ng-container>
+</div>

@@ -1,0 +1,335 @@
+<!-- src/app/admin/components/referentiels/referentiels.component.html -->
+
+<div class="page-referentiels">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1 class="page-title">Gestion Sites et Fournisseurs</h1>
+      <p class="page-subtitle">Gérez les fournisseurs et les sites de votre organisation.</p>
+    </div>
+    <button class="btn-create"
+            (click)="activeTab === 'fournisseurs' ? openCreateFournisseur() : openCreateSite()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      {{ activeTab === 'fournisseurs' ? 'Nouveau fournisseur' : 'Nouveau site' }}
+    </button>
+  </div>
+
+  <!-- ── Tabs ────────────────────────────────────────────────── -->
+  <div class="tabs-bar">
+    <button class="tab-btn" [class.active]="activeTab === 'sites'" (click)="switchTab('sites')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      Sites
+      <span class="tab-count">{{ sTotalElements }}</span>
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'fournisseurs'" (click)="switchTab('fournisseurs')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="7" width="20" height="14" rx="2"/>
+        <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+      </svg>
+      Fournisseurs
+      <span class="tab-count">{{ fTotalElements }}</span>
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       ONGLET FOURNISSEURS
+  ══════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" *ngIf="activeTab === 'fournisseurs'">
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" placeholder="Rechercher un fournisseur…" class="search-input" (input)="onFSearch($event)"/>
+      </div>
+    </div>
+
+    <div class="table-card">
+
+      <!-- Skeleton -->
+      <div class="skeleton-rows" *ngIf="fTableLoading">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+          <div class="sk sk-icon"></div>
+          <div class="sk sk-text long"></div>
+          <div class="sk sk-text medium"></div>
+          <div class="sk sk-text medium"></div>
+          <div class="sk sk-actions"></div>
+        </div>
+      </div>
+
+      <table class="data-table" *ngIf="!fTableLoading">
+        <thead>
+          <tr>
+            <th class="th-icon"></th>
+            <th class="sortable" (click)="sortF('nom')">
+              Nom
+              <span class="sort-icon" *ngIf="fSortBy === 'nom'">{{ fSortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th class="sortable" (click)="sortF('dateCreation')">
+              Créé le
+              <span class="sort-icon" *ngIf="fSortBy === 'dateCreation'">{{ fSortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th class="sortable" (click)="sortF('dateModification')">
+              Modifié le
+              <span class="sort-icon" *ngIf="fSortBy === 'dateModification'">{{ fSortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let f of fournisseurs; trackBy: trackById" class="data-row">
+            <td class="td-icon">
+              <div class="entity-icon fournisseur-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="7" width="20" height="14" rx="2"/>
+                  <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+                </svg>
+              </div>
+            </td>
+            <td class="td-nom"><strong>{{ f.nom }}</strong></td>
+            <td class="td-date">{{ f.dateCreation | date:'dd/MM/yyyy' }}</td>
+            <td class="td-date">{{ f.dateModification | date:'dd/MM/yyyy' }}</td>
+            <td class="td-actions">
+              <div class="actions-group">
+                <button class="action-btn edit-btn" title="Modifier" (click)="openEditFournisseur(f)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
+                </button>
+                <button class="action-btn delete-btn" title="Supprimer" (click)="confirmDeleteFournisseur(f)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6"/><path d="M14 11v6"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="!fournisseurs.length && !fTableLoading">
+            <td colspan="5" class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="2" y="7" width="20" height="14" rx="2"/>
+                <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+              </svg>
+              <span>Aucun fournisseur trouvé</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="pagination" *ngIf="fTotalPages > 1">
+        <button class="pg-btn" [disabled]="fCurrentPage === 0" (click)="goToFPage(fCurrentPage - 1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="pg-num" *ngFor="let p of fPages" [class.active]="p === fCurrentPage" (click)="goToFPage(p)">
+          {{ p + 1 }}
+        </button>
+        <button class="pg-btn" [disabled]="fCurrentPage >= fTotalPages - 1" (click)="goToFPage(fCurrentPage + 1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <span class="pg-info">{{ fCurrentPage * fPageSize + 1 }}–{{ fPageEnd }} / {{ fTotalElements }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       ONGLET SITES
+  ══════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" *ngIf="activeTab === 'sites'">
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" placeholder="Rechercher un site…" class="search-input" (input)="onSSearch($event)"/>
+      </div>
+    </div>
+
+    <div class="table-card">
+
+      <!-- Skeleton -->
+      <div class="skeleton-rows" *ngIf="sTableLoading">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+          <div class="sk sk-icon"></div>
+          <div class="sk sk-text long"></div>
+          <div class="sk sk-text medium"></div>
+          <div class="sk sk-text medium"></div>
+          <div class="sk sk-actions"></div>
+        </div>
+      </div>
+
+      <table class="data-table" *ngIf="!sTableLoading">
+        <thead>
+          <tr>
+            <th class="th-icon"></th>
+            <th class="sortable" (click)="sortS('nom')">
+              Nom
+              <span class="sort-icon" *ngIf="sSortBy === 'nom'">{{ sSortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th class="sortable" (click)="sortS('dateCreation')">
+              Créé le
+              <span class="sort-icon" *ngIf="sSortBy === 'dateCreation'">{{ sSortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th class="sortable" (click)="sortS('dateModification')">
+              Modifié le
+              <span class="sort-icon" *ngIf="sSortBy === 'dateModification'">{{ sSortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of sites; trackBy: trackById" class="data-row">
+            <td class="td-icon">
+              <div class="entity-icon site-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                  <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+              </div>
+            </td>
+            <td class="td-nom"><strong>{{ s.nom }}</strong></td>
+            <td class="td-date">{{ s.dateCreation | date:'dd/MM/yyyy' }}</td>
+            <td class="td-date">{{ s.dateModification | date:'dd/MM/yyyy' }}</td>
+            <td class="td-actions">
+              <div class="actions-group">
+                <button class="action-btn edit-btn" title="Modifier" (click)="openEditSite(s)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
+                </button>
+                <button class="action-btn delete-btn" title="Supprimer" (click)="confirmDeleteSite(s)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6"/><path d="M14 11v6"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="!sites.length && !sTableLoading">
+            <td colspan="5" class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+              </svg>
+              <span>Aucun site trouvé</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="pagination" *ngIf="sTotalPages > 1">
+        <button class="pg-btn" [disabled]="sCurrentPage === 0" (click)="goToSPage(sCurrentPage - 1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="pg-num" *ngFor="let p of sPages" [class.active]="p === sCurrentPage" (click)="goToSPage(p)">
+          {{ p + 1 }}
+        </button>
+        <button class="pg-btn" [disabled]="sCurrentPage >= sTotalPages - 1" (click)="goToSPage(sCurrentPage + 1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <span class="pg-info">{{ sCurrentPage * sPageSize + 1 }}–{{ sPageEnd }} / {{ sTotalElements }}</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     MODAL CRÉER / MODIFIER
+════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="modalMode" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <div class="modal-title-area">
+        <div class="modal-icon" [class.site-icon-modal]="modalTarget === 'site'" [class.edit-icon]="modalMode === 'edit'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" *ngIf="modalTarget === 'fournisseur'">
+            <rect x="2" y="7" width="20" height="14" rx="2"/>
+            <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" *ngIf="modalTarget === 'site'">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </div>
+        <div>
+          <h2>{{ modalTitle }}</h2>
+          <p *ngIf="modalSubtitle">{{ modalSubtitle }}</p>
+        </div>
+      </div>
+      <button class="modal-close" (click)="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <form class="modal-body" [formGroup]="itemForm" (ngSubmit)="submitForm()">
+      <div class="form-field">
+        <label>Nom <span class="req">*</span></label>
+        <input type="text" formControlName="nom" [placeholder]="modalPlaceholder" [class.error]="fieldError('nom')"/>
+        <span class="field-error" *ngIf="fieldError('nom')">{{ fieldError('nom') }}</span>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeModal()">Annuler</button>
+        <button type="submit" class="btn-submit" [disabled]="modalLoading">
+          <span *ngIf="!modalLoading">{{ modalMode === 'create' ? 'Créer' : 'Enregistrer' }}</span>
+          <span class="spinner" *ngIf="modalLoading"></span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     MODAL CONFIRMATION SUPPRESSION
+════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="deleteTarget" (click)="cancelDelete()">
+  <div class="modal modal-delete" (click)="$event.stopPropagation()">
+    <div class="delete-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+        <path d="M10 11v6"/><path d="M14 11v6"/>
+      </svg>
+    </div>
+    <h3>Supprimer {{ deleteTarget!.type === 'fournisseur' ? 'le fournisseur' : 'le site' }} ?</h3>
+    <p>
+      Vous êtes sur le point de supprimer <strong>« {{ deleteTarget!.nom }} »</strong>.
+      Cette action est <strong>irréversible</strong>.
+    </p>
+
+    <!-- Avertissement prestataires liés (fournisseur uniquement) -->
+    <div class="delete-warning" *ngIf="deleteWarning">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <span>{{ deleteWarningCount }} prestataire(s) lié(s) seront également supprimés.</span>
+    </div>
+
+    <div class="delete-actions">
+      <button class="btn-cancel" (click)="cancelDelete()">Annuler</button>
+      <button class="btn-danger" [disabled]="deleteLoading" (click)="executeDelete()">
+        <span *ngIf="!deleteLoading">Supprimer</span>
+        <span class="spinner" *ngIf="deleteLoading"></span>
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,374 @@
+<!-- src/app/fournisseur/components/fournisseur-commandes/fournisseur-commandes.component.html -->
+
+<div class="page-commandes-fourn">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <div class="fourn-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+        </svg>
+        {{ fournisseurNom }}
+      </div>
+      <h1 class="page-title">Commandes reçues</h1>
+      <p class="page-subtitle">Commandes de matériel adressées à votre établissement.</p>
+    </div>
+
+    <!-- Stats rapides -->
+    <div class="header-stats">
+      <div class="stat-chip stat-commandee">
+        <span class="stat-dot"></span>
+        <span class="stat-val">{{ stats.commandee }}</span>
+        <span class="stat-lbl">En attente</span>
+      </div>
+      <div class="stat-chip stat-encours">
+        <span class="stat-dot"></span>
+        <span class="stat-val">{{ stats.enCours }}</span>
+        <span class="stat-lbl">En cours</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FILTRES ══════════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input
+        class="search-input"
+        type="text"
+        placeholder="Rechercher N° commande, ticket, demandeur…"
+        [ngModel]="searchQuery"
+        (ngModelChange)="onSearchInput($event)"
+      />
+      <button class="search-clear" *ngIf="searchQuery" (click)="onSearchInput('')" title="Effacer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="toolbar-divider"></div>
+
+    <div class="role-filters">
+      <span class="filter-label">Statut :</span>
+      <button class="rf-btn" [class.active]="filterStatut === ''"          (click)="onFilterStatut('')">Tous</button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Commandee'" (click)="onFilterStatut('Commandee')">
+        <span class="dot dot-commandee"></span>En attente
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'En_cours'"  (click)="onFilterStatut('En_cours')">
+        <span class="dot dot-encours"></span>En cours
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Livree'"    (click)="onFilterStatut('Livree')">
+        <span class="dot dot-livree"></span>Livrées
+      </button>
+      <button class="rf-btn" [class.active]="filterStatut === 'Annulee'"   (click)="onFilterStatut('Annulee')">
+        <span class="dot dot-annulee"></span>Annulées
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ TABLE CARD ══════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <!-- Skeleton -->
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text long"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>N° Commande</th>
+          <th>Statut</th>
+          <th>Date commande</th>
+          <th>Mes lignes</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of commandes; trackBy: trackBySm" class="data-row"
+            [class.row-urgent]="isUrgent(c)">
+
+          <td class="td-num">
+            <div class="num-wrap">
+              <span class="urgent-dot" *ngIf="isUrgent(c)" title="En attente depuis longtemps"></span>
+              {{ c.numeroCommande }}
+            </div>
+          </td>
+
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[c.statut ?? 'Commandee']">
+              <span class="badge-dot"></span>
+              {{ statutLabels[c.statut ?? 'Commandee'] }}
+            </span>
+          </td>
+
+          <td class="td-date">{{ c.dateCommande | date:'dd/MM/yyyy' }}</td>
+
+          <td class="td-lignes">
+            <div class="lignes-pills">
+              <span class="ligne-pill" *ngFor="let l of c.lignes">
+                <strong>{{ l.qte }}×</strong> {{ l.modeleNom ?? '#' + l.modeleId }}
+              </span>
+            </div>
+          </td>
+
+          <td class="td-actions">
+            <div class="actions-group">
+              <button class="action-btn view-btn" title="Voir le détail" (click)="openDetail(c)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button class="action-btn progress-btn"
+                      title="Commencer la préparation"
+                      *ngIf="canPasserEnCours(c)"
+                      [disabled]="enCoursLoading[c.ticketSm!]"
+                      (click)="openEnCoursConfirm(c)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+              </button>
+              <span class="action-btn in-progress-indicator" *ngIf="c.statut === 'En_cours'" title="Préparation en cours">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </span>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="!commandes.length && !tableLoading">
+          <td colspan="6" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2" y="7" width="20" height="14" rx="2"/>
+              <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+            </svg>
+            <span *ngIf="hasActiveFilter">Aucun résultat pour cette recherche</span>
+            <span *ngIf="!hasActiveFilter">Aucune commande pour votre établissement</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button class="pg-btn" [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="pg-num" *ngFor="let p of pages" [class.active]="p === currentPage" (click)="goToPage(p)">{{ p + 1 }}</button>
+      <button class="pg-btn" [disabled]="currentPage >= totalPages - 1" (click)="goToPage(currentPage + 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <span class="pg-info">{{ currentPage * pageSize + 1 }}–{{ pageEnd }} / {{ totalElements }}</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     MODAL CONFIRMATION "PASSER EN COURS"
+══════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="enCoursTarget" (click)="closeEnCoursConfirm()">
+  <div class="modal modal-confirm" (click)="$event.stopPropagation()">
+
+    <div class="confirm-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+    </div>
+
+    <h3>Commencer la préparation ?</h3>
+    <p>
+      Commande <strong>{{ enCoursTarget.numeroCommande }}</strong>
+    </p>
+
+    <div class="confirm-lignes">
+      <span class="confirm-lignes-label">Lignes à préparer :</span>
+      <div class="confirm-ligne" *ngFor="let l of enCoursTarget.lignes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M3 9h18M9 21V9"/>
+        </svg>
+        <span><strong>{{ l.qte }}×</strong> {{ l.modeleNom ?? 'Modèle #' + l.modeleId }}</span>
+        <span class="confirm-type" *ngIf="l.typeNom">{{ l.typeNom }}</span>
+      </div>
+    </div>
+
+    <p class="confirm-note">
+      La commande passera au statut <strong>En cours</strong>. Cette action indique au gestionnaire
+      que vous avez commencé la préparation de la commande.
+    </p>
+
+    <div class="confirm-actions">
+      <button class="btn-cancel" (click)="closeEnCoursConfirm()">Annuler</button>
+      <button class="btn-progress" [disabled]="enCoursLoading[enCoursTarget.ticketSm!]"
+              (click)="confirmerEnCours()">
+        <span *ngIf="!enCoursLoading[enCoursTarget.ticketSm!]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          Commencer la préparation
+        </span>
+        <span class="spinner" *ngIf="enCoursLoading[enCoursTarget.ticketSm!]" ></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DRAWER DÉTAIL ══ -->
+<div class="modal-backdrop" *ngIf="detailCommande" (click)="closeDetail()">
+  <div class="drawer" (click)="$event.stopPropagation()">
+
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-num">{{ detailCommande.numeroCommande }}</span>
+      </div>
+      <button class="modal-close" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+
+      <div class="detail-row">
+        <span class="detail-label">Statut</span>
+        <span class="statut-badge" [ngClass]="statutColors[detailCommande.statut ?? 'Commandee']">
+          <span class="badge-dot"></span>
+          {{ statutLabels[detailCommande.statut ?? 'Commandee'] }}
+        </span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-label">Gestionnaire de parc</span>
+        <span>{{ detailCommande.gestionnairePrenom }} {{ detailCommande.gestionnaireNom }}</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-label">Date de commande</span>
+        <span>{{ detailCommande.dateCommande | date:'dd MMMM yyyy' }}</span>
+      </div>
+
+      <div class="detail-row" *ngIf="detailCommande.dateReception">
+        <span class="detail-label">Date de réception</span>
+        <span class="date-reception">{{ detailCommande.dateReception | date:'dd MMMM yyyy' }}</span>
+      </div>
+
+      <!-- Lignes concernant CE fournisseur -->
+      <div class="lignes-detail">
+        <div class="lignes-detail-header">
+          <span class="detail-label">Vos lignes à préparer</span>
+          <span class="lignes-count-badge">{{ detailCommande.lignes.length }} ligne(s)</span>
+        </div>
+
+        <div class="ligne-detail-card" *ngFor="let l of detailCommande.lignes; let i = index">
+          <div class="ldc-top">
+            <span class="ldc-num">L{{ i + 1 }}</span>
+            <span class="ldc-modele">{{ l.modeleNom ?? 'Modèle #' + l.modeleId }}</span>
+            <span class="ldc-type" *ngIf="l.typeNom">{{ l.typeNom }}</span>
+          </div>
+          <div class="ldc-meta">
+            <span class="ldc-qte">Quantité : <strong>{{ l.qte }}</strong></span>
+            <span class="source-badge source-fourn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="2" y="7" width="20" height="14" rx="2"/>
+                <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+              </svg>
+              {{ l.fournisseurNom ?? fournisseurNom }}
+            </span>
+          </div>
+
+          <div class="seriel-section" *ngIf="l.serielIds && l.serielIds.length > 0">
+
+            <div class="seriel-section-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <path d="M3 10h18M10 4v16"/>
+              </svg>
+              <span>Appareils à expédier</span>
+              <!-- Badge de couverture : combien de serielIds vs quantité demandée -->
+              <span class="seriel-coverage-badge"
+                    [class.seriel-coverage-ok]="l.serielIds.length === l.qte"
+                    [class.seriel-coverage-partial]="l.serielIds.length < l.qte">
+                {{ l.serielIds.length }} / {{ l.qte }}
+              </span>
+            </div>
+
+            <div class="seriel-list">
+              <div class="seriel-row" *ngFor="let sid of l.serielIds; let j = index">
+                <span class="seriel-index">{{ j + 1 }}</span>
+                <span class="seriel-tag">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                  </svg>
+                  {{ sid }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Avertissement si couverture partielle -->
+            <div class="seriel-warning" *ngIf="l.serielIds.length < l.qte">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <circle cx="12" cy="16" r="1" fill="currentColor"/>
+              </svg>
+              {{ l.qte - l.serielIds.length }} appareil(s) sans N° de série assigné — vérifiez avec le gestionnaire.
+            </div>
+          </div>
+
+          <!-- Message si aucun serielId assigné (stock global réservé, pas d'instance choisie) -->
+          <div class="seriel-none" *ngIf="!l.serielIds || l.serielIds.length === 0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="13"/>
+              <circle cx="12" cy="17" r="1" fill="currentColor"/>
+            </svg>
+            <span>Aucun appareil spécifiquement assigné — expédiez {{ l.qte }} unité(s) du modèle <strong>{{ l.modeleNom }}</strong> disponibles dans votre stock.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-actions" *ngIf="canPasserEnCours(detailCommande)">
+        <button class="btn-drawer-progress"
+              [disabled]="enCoursLoading[detailCommande.ticketSm!]"
+              (click)="openEnCoursFromDrawer()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          Commencer la préparation
+        </button>
+      </div>
+
+      <div class="already-started" *ngIf="detailCommande.statut === 'En_cours'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Préparation en cours — en attente de confirmation par le correspondant direction.
+      </div>
+
+      <div class="already-delivered" *ngIf="detailCommande.statut === 'Livree'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        Commande livrée et confirmée par le correspondant direction.
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,633 @@
+<!-- src/app/gestionnaire/components/materiels/materiels-gestionnaire.component.html -->
+
+<div class="page-materiels">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1 class="page-title">Parc matériel global</h1>
+      <p class="page-subtitle">Toutes les instances matériels actives — tous sites confondus.</p>
+    </div>
+
+    <!-- Stats globales -->
+    <div class="header-stats">
+      <div class="stat-card stat-total">
+        <span class="stat-val">{{ stats.total }}</span>
+        <span class="stat-lbl">Total</span>
+      </div>
+      <div class="stat-sep"></div>
+      <div class="stat-card stat-fonctionnel">
+        <span class="stat-dot"></span>
+        <div>
+          <span class="stat-val">{{ stats.fonctionnel }}</span>
+          <span class="stat-lbl">Fonctionnels</span>
+        </div>
+      </div>
+      <div class="stat-card stat-maintenance">
+        <span class="stat-dot"></span>
+        <div>
+          <span class="stat-val">{{ stats.enMaintenance }}</span>
+          <span class="stat-lbl">Maintenance</span>
+        </div>
+      </div>
+      <div class="stat-card stat-reforme">
+        <span class="stat-dot"></span>
+        <div>
+          <span class="stat-val">{{ stats.reforme }}</span>
+          <span class="stat-lbl">Réformés</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TOOLBAR ══════════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <!-- Recherche -->
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="onSearch()"
+             placeholder="Rechercher par n° série, modèle, site, utilisateur…"/>
+      <button class="search-clear" *ngIf="searchQuery" (click)="searchQuery = ''; onSearch()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Filtres statut -->
+    <div class="statut-filters">
+      <span class="filter-label">Statut :</span>
+      <button class="sf-btn" [class.active]="filterStatut === ''" (click)="onFilterStatut('')">
+        Tous <span class="sf-count">{{ stats.total }}</span>
+      </button>
+      <button class="sf-btn" [class.active]="filterStatut === 'FONCTIONNEL'" (click)="onFilterStatut('FONCTIONNEL')">
+        <span class="dot dot-fonctionnel"></span>Fonctionnel
+        <span class="sf-count">{{ stats.fonctionnel }}</span>
+      </button>
+      <button class="sf-btn" [class.active]="filterStatut === 'EN_MAINTENANCE'" (click)="onFilterStatut('EN_MAINTENANCE')">
+        <span class="dot dot-maintenance"></span>Maintenance
+        <span class="sf-count">{{ stats.enMaintenance }}</span>
+      </button>
+      <button class="sf-btn" [class.active]="filterStatut === 'REFORME'" (click)="onFilterStatut('REFORME')">
+        <span class="dot dot-reforme"></span>Réformé
+        <span class="sf-count">{{ stats.reforme }}</span>
+      </button>
+    </div>
+    <div class="site-filter-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <select class="site-filter-select" (change)="onFilterSite($event)">
+        <option value="">Tous les sites</option>
+        <option *ngFor="let s of allSites" [value]="s.id">{{ s.nom }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ══ TABLE CARD ══════════════════════════════════════════════ -->
+  <div class="table-card">
+
+    <!-- Skeleton -->
+    <div class="skeleton-rows" *ngIf="tableLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5,6,7,8]">
+        <div class="sk sk-avatar"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-text long"></div>
+        <div class="sk sk-badge"></div>
+        <div class="sk sk-text short"></div>
+        <div class="sk sk-text medium"></div>
+        <div class="sk sk-actions"></div>
+      </div>
+    </div>
+
+    <table class="data-table" *ngIf="!tableLoading">
+      <thead>
+        <tr>
+          <th>Modèle / Type</th>
+          <th>N° Série</th>
+          <th>Statut</th>
+          <th>Site</th>
+          <th>Utilisateur</th>
+          <th>Mise en service</th>
+          <th class="th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let m of materiels; trackBy: trackById" class="data-row">
+
+          <!-- Modèle / Type -->
+          <td class="td-modele">
+            <div class="modele-cell">
+              <div class="modele-avatar">{{ getInitiales(m) }}</div>
+              <div class="modele-info">
+                <span class="modele-nom">{{ m.modeleNom ?? 'Modèle #' + m.modeleId }}</span>
+                <span class="modele-type" *ngIf="m.typeNom">{{ m.typeNom }}</span>
+              </div>
+            </div>
+          </td>
+
+          <!-- N° série -->
+          <td class="td-seriel">
+            <span *ngIf="m.serielId" class="seriel-chip">{{ m.serielId }}</span>
+            <button *ngIf="!m.serielId" class="btn-assign-seriel" (click)="openSerielModal(m)" title="Saisir n° série">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+              </svg>
+              Saisir
+            </button>
+          </td>
+
+          <!-- Statut -->
+          <td>
+            <span class="statut-badge" [ngClass]="statutColors[m.statut]">
+              <span class="badge-dot"></span>
+              {{ statutLabels[m.statut] ?? m.statut }}
+            </span>
+          </td>
+
+          <!-- Site -->
+          <td class="td-site">
+            <span *ngIf="m.siteNom" class="site-chip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {{ m.siteNom }}
+            </span>
+            <span *ngIf="!m.siteNom" class="text-muted-cell">—</span>
+          </td>
+
+          <!-- Utilisateur -->
+          <td class="td-utilisateur">
+            <span *ngIf="m.utilisateurNom" class="user-chip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              {{ m.utilisateurPrenom }} {{ m.utilisateurNom }}
+            </span>
+            <span *ngIf="!m.utilisateurNom" class="text-muted-cell">Non affecté</span>
+          </td>
+
+          <!-- Date -->
+          <td class="td-date">
+            <span *ngIf="m.dateMiseEnService">{{ m.dateMiseEnService | date:'dd/MM/yy' }}</span>
+            <span *ngIf="!m.dateMiseEnService" class="text-muted-cell">—</span>
+          </td>
+
+          <!-- Actions -->
+          <td class="td-actions">
+            <div class="actions-group">
+              <button class="action-btn view-btn"   title="Voir détail"           (click)="openDetail(m)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button class="action-btn statut-btn" title="Changer statut"        (click)="openStatutModal(m)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="17 1 21 5 17 9"/>
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                  <polyline points="7 23 3 19 7 15"/>
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                </svg>
+              </button>
+              <button class="action-btn move-btn"   title="Déplacer vers un site" (click)="openDeplaceModal(m)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </button>
+              <button class="action-btn user-btn"   title="Affecter utilisateur"  (click)="openAffectModal(m)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <line x1="19" y1="8" x2="19" y2="14"/>
+                  <line x1="22" y1="11" x2="16" y2="11"/>
+                </svg>
+              </button>
+              <button class="action-btn del-btn"    title="Supprimer"             (click)="openDeleteModal(m)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14H6L5 6"/>
+                  <path d="M10 11v6M14 11v6"/>
+                  <path d="M9 6V4h6v2"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <!-- Empty state -->
+        <tr *ngIf="!materiels.length && !tableLoading">
+          <td colspan="7" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+            </svg>
+            <span>Aucun matériel trouvé</span>
+            <small>Essayez un autre filtre ou terme de recherche</small>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="totalPages > 1 && !tableLoading">
+      <button class="pg-btn" [disabled]="currentPage === 0" (click)="goToPage(0)" title="Première page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/>
+        </svg>
+      </button>
+      <button class="pg-btn" [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="pg-num"
+              *ngFor="let p of pages"
+              [class.active]="p === currentPage"
+              (click)="goToPage(p)">
+        {{ p + 1 }}
+      </button>
+      <button class="pg-btn" [disabled]="currentPage >= totalPages - 1" (click)="goToPage(currentPage + 1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <button class="pg-btn" [disabled]="currentPage >= totalPages - 1" (click)="goToPage(totalPages - 1)" title="Dernière page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/>
+        </svg>
+      </button>
+      <span class="pg-info">
+        {{ currentPage * pageSize + 1 }}–{{ pageEnd }}
+        <span class="pg-sep">/</span>
+        {{ totalElements }} matériels
+      </span>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ══ DRAWER DÉTAIL ════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="detailMateriel" (click)="closeDetail()">
+  <div class="drawer" (click)="$event.stopPropagation()">
+
+    <div class="drawer-header">
+      <div class="drawer-header-content">
+        <span class="drawer-tag">Détail matériel</span>
+        <h3 class="drawer-titre">{{ detailMateriel.modeleNom ?? 'Modèle #' + detailMateriel.modeleId }}</h3>
+        <div class="drawer-meta">
+          <span *ngIf="detailMateriel.typeNom" class="drawer-type-chip">{{ detailMateriel.typeNom }}</span>
+          <span class="statut-badge sm" [ngClass]="statutColors[detailMateriel.statut]">
+            <span class="badge-dot"></span>{{ statutLabels[detailMateriel.statut] ?? detailMateriel.statut }}
+          </span>
+        </div>
+      </div>
+      <button class="modal-close" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+
+      <div class="detail-group">
+        <h4 class="detail-group-title">Identification</h4>
+
+        <div class="detail-row">
+          <span class="detail-label">N° de série</span>
+          <span *ngIf="detailMateriel.serielId" class="seriel-chip">{{ detailMateriel.serielId }}</span>
+          <button *ngIf="!detailMateriel.serielId" class="btn-inline-action"
+                  (click)="closeDetail(); openSerielModal(detailMateriel!)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+            Saisir
+          </button>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-label">Modèle</span>
+          <span class="detail-val">{{ detailMateriel.modeleNom ?? '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Type</span>
+          <span class="detail-val">{{ detailMateriel.typeNom ?? '—' }}</span>
+        </div>
+      </div>
+
+      <div class="detail-group">
+        <h4 class="detail-group-title">Localisation & Affectation</h4>
+
+        <div class="detail-row">
+          <span class="detail-label">Site actuel</span>
+          <span *ngIf="detailMateriel.siteNom" class="site-chip sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            {{ detailMateriel.siteNom }}
+          </span>
+          <span *ngIf="!detailMateriel.siteNom" class="text-muted-cell">—</span>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-label">Utilisateur</span>
+          <span *ngIf="detailMateriel.utilisateurNom" class="user-chip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            {{ detailMateriel.utilisateurPrenom }} {{ detailMateriel.utilisateurNom }}
+          </span>
+          <span *ngIf="!detailMateriel.utilisateurNom" class="text-muted-cell">Non affecté</span>
+        </div>
+
+        <div class="detail-row" *ngIf="detailMateriel.ligneCommandeId">
+          <span class="detail-label">Ligne commande</span>
+          <span class="detail-val">#{{ detailMateriel.ligneCommandeId }}</span>
+        </div>
+      </div>
+
+      <div class="detail-group">
+        <h4 class="detail-group-title">Cycle de vie</h4>
+
+        <div class="detail-row">
+          <span class="detail-label">Enregistré le</span>
+          <span class="detail-val">{{ (detailMateriel.dateCreation | date:'dd/MM/yyyy') ?? '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Mise en service</span>
+          <span class="detail-val" *ngIf="detailMateriel.dateMiseEnService">
+            {{ detailMateriel.dateMiseEnService | date:'dd/MM/yyyy HH:mm' }}
+          </span>
+          <span *ngIf="!detailMateriel.dateMiseEnService" class="text-muted-cell">—</span>
+        </div>
+        <div class="detail-row" *ngIf="detailMateriel.dateReforme">
+          <span class="detail-label">Réformé le</span>
+          <span class="detail-val date-reforme">{{ detailMateriel.dateReforme | date:'dd/MM/yyyy' }}</span>
+        </div>
+      </div>
+
+      <!-- Actions rapides -->
+      <div class="drawer-quick-actions">
+        <button class="dqa-btn dqa-statut" (click)="closeDetail(); openStatutModal(detailMateriel!)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+            <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+          </svg>
+          Changer statut
+        </button>
+        <button class="dqa-btn dqa-move" (click)="closeDetail(); openDeplaceModal(detailMateriel!)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+          Déplacer
+        </button>
+        <button class="dqa-btn dqa-user" (click)="closeDetail(); openAffectModal(detailMateriel!)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <line x1="19" y1="8" x2="19" y2="14"/>
+            <line x1="22" y1="11" x2="16" y2="11"/>
+          </svg>
+          Affecter
+        </button>
+        <button class="dqa-btn dqa-del" (click)="closeDetail(); openDeleteModal(detailMateriel!)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14H6L5 6"/>
+            <path d="M10 11v6M14 11v6"/>
+          </svg>
+          Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ MODAL SAISIR N° SÉRIE ════════════════════════════════════ -->
+<!-- ══ MODAL AFFECTER UTILISATEUR ═══════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="affectTarget" (click)="closeAffectModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-amber">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <line x1="19" y1="8" x2="19" y2="14"/>
+          <line x1="22" y1="11" x2="16" y2="11"/>
+        </svg>
+      </div>
+      <div>
+        <h3>Affecter à un utilisateur</h3>
+        <p>{{ affectTarget.modeleNom ?? 'Matériel #' + affectTarget.id }}
+           <span *ngIf="affectTarget.serielId"> · {{ affectTarget.serielId }}</span>
+        </p>
+      </div>
+      <button class="modal-close" (click)="closeAffectModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Info site du matériel -->
+      <div class="affect-site-info" *ngIf="affectTarget.siteNom">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        Demandeurs du site <strong>{{ affectTarget.siteNom }}</strong>
+      </div>
+
+      <!-- Skeleton chargement -->
+      <div class="affect-skeleton" *ngIf="loadingDemandeurs">
+        <div class="sk sk-text long" style="height:38px;border-radius:9px"></div>
+        <div class="sk sk-text long" style="height:38px;border-radius:9px"></div>
+        <div class="sk sk-text medium" style="height:38px;border-radius:9px"></div>
+      </div>
+
+      <!-- Liste des demandeurs -->
+      <div class="affect-list" *ngIf="!loadingDemandeurs">
+        <label class="affect-option"
+               *ngFor="let u of demandeursDisponibles"
+               [class.selected]="affectUserId === u.id"
+               (click)="affectUserId = u.id ?? null">
+          <span class="affect-avatar">{{ u.prenom.charAt(0) }}{{ u.nom.charAt(0) }}</span>
+          <span class="affect-info">
+            <span class="affect-nom">{{ u.prenom }} {{ u.nom }}</span>
+            <span class="affect-email">{{ u.email }}</span>
+          </span>
+          <span class="affect-check" *ngIf="affectUserId === u.id">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                 style="width:13px;height:13px"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </label>
+
+        <!-- Aucun demandeur -->
+        <div class="affect-empty" *ngIf="demandeursDisponibles.length === 0 && !affectError">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+               style="width:32px;height:32px;opacity:.3">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span>Aucun demandeur sur ce site</span>
+        </div>
+      </div>
+
+      <div class="modal-error" *ngIf="affectError">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             width="14" height="14">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        {{ affectError }}
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" (click)="closeAffectModal()">Annuler</button>
+      <button class="btn-submit btn-amber"
+              [disabled]="affectLoading || !affectUserId"
+              (click)="submitAffect()">
+        <span *ngIf="!affectLoading">Affecter</span>
+        <span class="spinner" *ngIf="affectLoading"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ MODAL CHANGER STATUT ════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="statutTarget" (click)="closeStatutModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="17 1 21 5 17 9"/>
+          <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+          <polyline points="7 23 3 19 7 15"/>
+          <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+        </svg>
+      </div>
+      <div>
+        <h3>Changer le statut</h3>
+        <p>{{ statutTarget.modeleNom ?? 'Matériel #' + statutTarget.id }}
+           <span *ngIf="statutTarget.serielId"> · {{ statutTarget.serielId }}</span>
+        </p>
+      </div>
+      <button class="modal-close" (click)="closeStatutModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="statut-options">
+        <label class="statut-option"
+               *ngFor="let s of statutsDisponibles"
+               [class.selected]="statutChoisi === s.value"
+               [class.current]="statutTarget.statut === s.value">
+          <input type="radio" [(ngModel)]="statutChoisi" [value]="s.value"/>
+          <span class="statut-option-label">
+            <span class="statut-badge sm" [ngClass]="statutColors[s.value]">
+              <span class="badge-dot"></span>{{ s.label }}
+            </span>
+            <span class="current-tag" *ngIf="statutTarget.statut === s.value">actuel</span>
+          </span>
+        </label>
+      </div>
+      <div class="modal-error" *ngIf="statutError">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        {{ statutError }}
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" (click)="closeStatutModal()">Annuler</button>
+      <button class="btn-submit" [disabled]="statutLoading || statutChoisi === statutTarget.statut"
+              (click)="submitStatut()">
+        <span *ngIf="!statutLoading">Appliquer</span>
+        <span class="spinner" *ngIf="statutLoading"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ MODAL DÉPLACER VERS UN SITE ══════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="deplaceTarget" (click)="closeDeplaceModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-teal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </div>
+      <div>
+        <h3>Déplacer vers un site</h3>
+        <p>{{ deplaceTarget.modeleNom ?? 'Matériel #' + deplaceTarget.id }}
+           <span *ngIf="deplaceTarget.siteNom"> · actuellement à {{ deplaceTarget.siteNom }}</span>
+        </p>
+      </div>
+      <button class="modal-close" (click)="closeDeplaceModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field">
+        <label>ID du site de destination <span class="req">*</span></label>
+        <input type="number" [(ngModel)]="siteDestId" placeholder="Ex : 3"
+               min="1" (keyup.enter)="submitDeplace()"/>
+      </div>
+      <div class="modal-error" *ngIf="deplaceError">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        {{ deplaceError }}
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" (click)="closeDeplaceModal()">Annuler</button>
+      <button class="btn-submit" [disabled]="deplaceLoading || !siteDestId" (click)="submitDeplace()">
+        <span *ngIf="!deplaceLoading">Déplacer</span>
+        <span class="spinner" *ngIf="deplaceLoading"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ MODAL SUPPRIMER ══════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="deleteTarget" (click)="closeDeleteModal()">
+  <div class="modal modal-delete" (click)="$event.stopPropagation()">
+    <div class="delete-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14H6L5 6"/>
+        <path d="M10 11v6M14 11v6"/>
+        <path d="M9 6V4h6v2"/>
+      </svg>
+    </div>
+    <h3>Supprimer ce matériel ?</h3>
+    <p>
+      <strong>{{ deleteTarget!.modeleNom ?? 'Matériel #' + deleteTarget!.id }}</strong><br/>
+      <span *ngIf="deleteTarget!.serielId">N° série : {{ deleteTarget!.serielId }}</span>
+      <span *ngIf="!deleteTarget!.serielId">Sans numéro de série</span>
+    </p>
+    <div class="delete-actions">
+      <button class="btn-cancel" (click)="closeDeleteModal()">Annuler</button>
+      <button class="btn-submit btn-red" (click)="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+</div>
