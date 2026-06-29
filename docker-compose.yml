@@ -16,7 +16,7 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/postgress.sql:/docker-entrypoint-initdb.d/postgress.sql
+      - ./database/postgres.sql:/docker-entrypoint-initdb.d/postgres.sql
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
