@@ -1,8 +1,8 @@
-# ParcSI - Système de Gestion de Parc Informatique
+# ParcFlow - Système de Gestion de Parc Informatique
 
 ## Présentation
 
-ParcSI est une application de gestion de parc informatique développée avec **Spring Boot**, **Angular** et **PostgreSQL**. Le projet est entièrement conteneurisé avec **Docker Compose**, ce qui permet de l'exécuter facilement sur n'importe quelle machine sans installer Java, Node.js ou PostgreSQL.
+ParcFlow est une application de gestion de parc informatique développée avec **Spring Boot**, **Angular** et **PostgreSQL**. Le projet est entièrement conteneurisé avec **Docker Compose**, ce qui permet de l'exécuter facilement sur n'importe quelle machine sans installer Java, Node.js ou PostgreSQL.
 
 ---
 
